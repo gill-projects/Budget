@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hisaab Kitab</title>
+<style>
+:root{
+  --bg:#f7f5f0; --surface:#ffffff; --text:#1f2a1f; --muted:#6b7566;
+  --border:#e1ddd2; --accent:#2f6f4e; --accent2:#c0392b; --warn:#b45309; --radius:14px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#15181a; --surface:#1e2224; --text:#eef0ea; --muted:#9aa39a;
+    --border:#333938; --accent:#5cb887; --accent2:#ef6f63; --warn:#f59e0b;
+    color-scheme: dark;
+  }
+}
+*{box-sizing:border-box;}
+body{
+  margin:0; background:var(--bg); color:var(--text);
+  font-family:"Segoe UI",system-ui,sans-serif;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+.wrap{max-width:560px;margin:0 auto;padding:20px 16px 60px;}
+h1{font-size:1.4rem;margin:4px 0 2px;}
+.sub{color:var(--muted);font-size:0.9rem;margin-bottom:16px;}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:16px;}
+.balance{text-align:center;}
+.balance .amt{font-size:2rem;font-weight:700;}
+.balance .amt.neg{color:var(--accent2);}
+.balance .amt.pos{color:var(--accent);}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;}
+.stat{background:var(--bg);border-radius:10px;padding:10px;text-align:center;border:1px solid var(--border);}
+.stat .l{font-size:0.78rem;color:var(--muted);}
+.stat .v{font-weight:700;}
+label{display:block;font-size:0.82rem;color:var(--muted);margin:10px 0 4px;}
+input,select{
+  width:100%;padding:10px;border-radius:10px;border:1px solid var(--border);
+  background:var(--bg);color:var(--text);font-size:1rem;
+}
+.row{display:flex;gap:8px;}
+.row > *{flex:1;}
+button{
+  margin-top:14px;width:100%;padding:12px;border:none;border-radius:10px;
+  background:var(--accent);color:#fff;font-size:1rem;font-weight:600;cursor:pointer;
+}
+.auth-bar{
+  display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+  padding:12px 16px;margin-bottom:16px;
+}
+.user-info{display:flex;align-items:center;gap:8px;font-size:0.9rem;}
+.user-info img{width:28px;height:28px;border-radius:50%;}
+.sync-status{font-size:0.8rem;color:var(--muted);}
+button.small{margin:0;width:auto;padding:9px 14px;font-size:0.9rem;}
+button.danger{background:var(--accent2);}
+.catlist{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
+.cat-tag{
+  padding:5px 10px;border-radius:20px;background:var(--bg);border:1px solid var(--border);
+  font-size:0.8rem;display:inline-flex;align-items:center;gap:6px;
+}
+.cat-tag button{all:unset;cursor:pointer;color:var(--accent2);font-weight:700;margin:0;width:auto;}
+.cat-row{display:flex;gap:8px;align-items:center;margin-top:10px;}
+details.filter-menu{
+  background:var(--bg);border:1px solid var(--border);border-radius:10px;
+  padding:8px 12px;margin-bottom:12px;
+}
+details.filter-menu summary{
+  cursor:pointer;font-size:0.88rem;font-weight:600;color:var(--text);
+  list-style:none;display:flex;justify-content:space-between;align-items:center;
+}
+details.filter-menu summary::-webkit-details-marker{display:none;}
+.filter-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;padding-top:8px;border-top:1px solid var(--border);}
+.chip{
+  all:unset;cursor:pointer;padding:6px 12px;border-radius:20px;font-size:0.82rem;
+  background:var(--surface);border:1px solid var(--border);color:var(--text);
+}
+.chip.active-inc{background:var(--accent);color:#fff;border-color:var(--accent);}
+.chip.active-exp{background:var(--accent2);color:#fff;border-color:var(--accent2);}
+.sec-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+.sec-head h3{margin:0;font-size:1rem;}
+.sec-total{font-size:0.9rem;font-weight:700;}
+ul.txn{list-style:none;padding:0;margin:0;}
+ul.txn li{
+  display:flex;justify-content:space-between;align-items:center;gap:8px;
+  padding:10px 0;border-bottom:1px solid var(--border);
+}
+ul.txn li:last-child{border-bottom:none;}
+.txn .meta{font-size:0.78rem;color:var(--muted);}
+.txn .amt{font-weight:700;white-space:nowrap;}
+.txn .amt.inc{color:var(--accent);}
+.txn .amt.exp{color:var(--accent2);}
+.icon-btn{
+  background:none;border:none;color:var(--muted);font-size:1rem;
+  cursor:pointer;padding:4px 6px;margin:0;width:auto;
+}
+.icon-btn:hover{color:var(--text);}
+.empty{color:var(--muted);text-align:center;padding:18px 0;font-size:0.88rem;}
+h3{font-size:1rem;margin:0 0 10px;}
+.modal-backdrop{
+  position:fixed;inset:0;background:rgba(0,0,0,0.55);
+  display:none;align-items:center;justify-content:center;padding:16px;z-index:999;
+}
+.modal-backdrop.open{display:flex;}
+.modal-box{
+  width:100%;max-width:420px;background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--radius);padding:18px;box-shadow:0 12px 30px rgba(0,0,0,0.25);
+}
+.modal-title{font-size:1.05rem;font-weight:700;margin:0 0 8px;}
+.modal-msg{font-size:0.9rem;color:var(--muted);margin:0 0 14px;line-height:1.45;}
+.modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:14px;}
+.btn-danger{background:var(--accent2);color:#fff;border:none;border-radius:10px;padding:10px 16px;font-weight:600;cursor:pointer;margin:0;width:auto;}
+.btn-safe{background:var(--accent);color:#fff;border:none;border-radius:10px;padding:10px 16px;font-weight:600;cursor:pointer;margin:0;width:auto;}
+.signin-screen{text-align:center;padding:60px 20px;}
+.signin-screen h1{font-size:1.8rem;}
+.signin-screen p{color:var(--muted);margin-bottom:24px;}
+#googleBtn{background:#4285F4;display:inline-flex;align-items:center;justify-content:center;gap:8px;width:auto;padding:12px 24px;margin:0 auto;}
+</style>
+</head>
+<body>
+
+<!-- Signed-out screen -->
+<div class="wrap" id="signinScreen" style="display:none;">
+  <div class="signin-screen">
+    <h1>📒 Hisaab Kitab</h1>
+    <p>Sign in to keep your own private ledger, safely saved to your account.</p>
+    <button id="googleBtn" onclick="signIn()">Sign in with Google</button>
+  </div>
+</div>
+
+<!-- Main app (shown after sign-in) -->
+<div class="wrap" id="appScreen" style="display:none;">
+  <h1>📒 Hisaab Kitab</h1>
+  <div class="sub">Your personal income &amp; expense ledger</div>
+
+  <div class="auth-bar">
+    <div class="user-info">
+      <img id="userAvatar" src="" alt="">
+      <span id="userName"></span>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <span class="sync-status" id="syncStatus">Synced</span>
+      <button type="button" class="small danger" onclick="signOutUser()">Sign Out</button>
+    </div>
+  </div>
+
+  <div class="card balance">
+    <div class="l" style="color:var(--muted);font-size:0.85rem;">Total Balance</div>
+    <div class="amt" id="balance">Rs. 0</div>
+    <div class="grid2">
+      <div class="stat"><div class="l">Total Income</div><div class="v" id="totalIncome" style="color:var(--accent)">Rs. 0</div></div>
+      <div class="stat"><div class="l">Total Expense</div><div class="v" id="totalExpense" style="color:var(--accent2)">Rs. 0</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Add New Entry</h3>
+    <div class="row">
+      <div>
+        <label>Type</label>
+        <select id="type" onchange="populateCategorySelect()">
+          <option value="expense">expense</option>
+          <option value="income">income</option>
+        </select>
+      </div>
+      <div>
+        <label>Amount (Rs.)</label>
+        <input type="number" id="amount" placeholder="0" inputmode="decimal">
+      </div>
+    </div>
+    <label>Category</label>
+    <select id="categoryId"></select>
+    <label>Date</label>
+    <input type="date" id="createdAt">
+    <label>Note (optional)</label>
+    <input type="text" id="note" placeholder="e.g. Groceries, Salary...">
+    <button type="button" onclick="addTxn()">Add Entry</button>
+  </div>
+
+  <div class="card">
+    <div class="sec-head">
+      <h3 style="color:var(--accent2);">Expense Transactions</h3>
+      <span class="sec-total" id="expFilteredTotal" style="color:var(--accent2);">Rs. 0</span>
+    </div>
+    <details class="filter-menu" id="expDetails">
+      <summary><span>Filter Category: <strong id="expFilterLabel">All</strong></span><span>▾</span></summary>
+      <div class="filter-chips" id="expFilterChips"></div>
+    </details>
+    <ul class="txn" id="expTxnList"></ul>
+  </div>
+
+  <div class="card">
+    <div class="sec-head">
+      <h3 style="color:var(--accent);">Income Transactions</h3>
+      <span class="sec-total" id="incFilteredTotal" style="color:var(--accent);">Rs. 0</span>
+    </div>
+    <details class="filter-menu" id="incDetails">
+      <summary><span>Filter Category: <strong id="incFilterLabel">All</strong></span><span>▾</span></summary>
+      <div class="filter-chips" id="incFilterChips"></div>
+    </details>
+    <ul class="txn" id="incTxnList"></ul>
+  </div>
+
+  <div class="card">
+    <h3>Manage Categories</h3>
+    <div class="catlist" id="catlist"></div>
+    <div class="cat-row">
+      <input type="text" id="newCatName" maxlength="60" placeholder="New category name">
+      <select id="newCatType" style="max-width:120px;">
+        <option value="expense">expense</option>
+        <option value="income">income</option>
+      </select>
+      <button type="button" class="small" style="margin:0;" onclick="addCategory()">+ Add</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="confirmModal">
+  <div class="modal-box">
+    <div class="modal-title" id="confirmTitle">Confirm Action</div>
+    <p class="modal-msg" id="confirmMsg"></p>
+    <div class="modal-actions">
+      <button type="button" class="btn-safe" id="confirmCancelBtn" onclick="closeConfirmModal()">Keep / Cancel</button>
+      <button type="button" class="btn-danger" id="confirmOkBtn">Delete</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="editModal">
+  <div class="modal-box">
+    <div class="modal-title">Edit Transaction</div>
+    <input type="hidden" id="editTxnId">
+    <label>Type</label>
+    <select id="editType" onchange="populateEditCategorySelect()">
+      <option value="expense">expense</option>
+      <option value="income">income</option>
+    </select>
+    <label>Amount (Rs.)</label>
+    <input type="number" id="editAmount" inputmode="decimal">
+    <label>Category</label>
+    <select id="editCategoryId"></select>
+    <label>Date</label>
+    <input type="date" id="editCreatedAt">
+    <label>Note (optional)</label>
+    <input type="text" id="editNote">
+    <div class="modal-actions">
+      <button type="button" class="btn-safe" onclick="closeEditModal()">Cancel</button>
+      <button type="button" class="btn-safe" style="background:var(--accent);" onclick="saveEditTxn()">Update Entry</button>
+    </div>
+  </div>
+</div>
+
+<!-- Firebase SDK (compat build, loaded as plain scripts — no bundler needed) -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+<script>
+// ---- Firebase setup ----
+const firebaseConfig = {
+  apiKey: "AIzaSyDht6HOPCIqJ1ly8-dTBIXs_DDT0ruOiOg",
+  authDomain: "safety-for-everything.firebaseapp.com",
+  projectId: "safety-for-everything",
+  storageBucket: "safety-for-everything.firebasestorage.app",
+  messagingSenderId: "314137490924",
+  appId: "1:314137490924:web:aa6d658cd11b7ca7927cc9"
+};
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.firestore();
+
+let currentUser = null;
+let unsubCats = null;
+let unsubTxns = null;
+
+let state = { categories: [], txns: [] };
+let activeFilter = { expense: 'ALL', income: 'ALL' };
+
+function signIn(){
+  const provider = new firebase.auth.GoogleAuthProvider();
+  auth.signInWithPopup(provider).catch(err => {
+    alert('Sign-in failed: ' + err.message);
+  });
+}
+
+function signOutUser(){
+  auth.signOut();
+}
+
+auth.onAuthStateChanged(user => {
+  currentUser = user;
+  if (unsubCats) { unsubCats(); unsubCats = null; }
+  if (unsubTxns) { unsubTxns(); unsubTxns = null; }
+
+  if (user) {
+    document.getElementById('signinScreen').style.display = 'none';
+    document.getElementById('appScreen').style.display = 'block';
+    document.getElementById('userName').textContent = user.displayName || user.email || 'Signed in';
+    document.getElementById('userAvatar').src = user.photoURL || '';
+    attachListeners(user.uid);
+  } else {
+    document.getElementById('appScreen').style.display = 'none';
+    document.getElementById('signinScreen').style.display = 'block';
+  }
+});
+
+function userCatsRef(uid){ return db.collection('users').doc(uid).collection('categories'); }
+function userTxnsRef(uid){ return db.collection('users').doc(uid).collection('transactions'); }
+
+function attachListeners(uid){
+  setSyncStatus('Loading...');
+
+  unsubCats = userCatsRef(uid).onSnapshot(async snap => {
+    state.categories = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    if (state.categories.length === 0) {
+      // Seed default categories on first-ever sign-in
+      const defaults = [
+        { name: 'Salary', type: 'income' },
+        { name: 'Food', type: 'expense' },
+        { name: 'Bills', type: 'expense' },
+        { name: 'Other', type: 'expense' }
+      ];
+      const batch = db.batch();
+      defaults.forEach(c => batch.set(userCatsRef(uid).doc(), c));
+      await batch.commit().catch(e => console.error(e));
+      return; // next snapshot will carry the seeded categories
+    }
+    renderCategories();
+    renderAll();
+  }, err => { console.error(err); setSyncStatus('Sync error'); });
+
+  unsubTxns = userTxnsRef(uid).orderBy('createdAt', 'desc').onSnapshot(snap => {
+    state.txns = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    renderAll();
+    setSyncStatus('Synced');
+  }, err => { console.error(err); setSyncStatus('Sync error'); });
+}
+
+function setSyncStatus(text){
+  document.getElementById('syncStatus').textContent = text;
+}
+
+function fmt(n){
+  return 'Rs. ' + Number(n).toLocaleString('en-PK', { maximumFractionDigits: 2 });
+}
+
+function getCategoryById(id){
+  return state.categories.find(c => c.id === id);
+}
+
+function populateCategorySelect(){
+  const selectedType = document.getElementById('type').value;
+  const sel = document.getElementById('categoryId');
+  const matching = state.categories.filter(c => c.type === selectedType);
+  sel.innerHTML = matching.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+}
+
+function setFilter(type, catId){
+  activeFilter[type] = catId;
+  renderAll();
+}
+
+function renderFilterMenu(type){
+  const cats = state.categories.filter(c => c.type === type);
+  const current = activeFilter[type];
+  const labelEl = document.getElementById(type === 'expense' ? 'expFilterLabel' : 'incFilterLabel');
+  const chipsEl = document.getElementById(type === 'expense' ? 'expFilterChips' : 'incFilterChips');
+  const activeClass = type === 'expense' ? 'active-exp' : 'active-inc';
+  const currentCat = getCategoryById(current);
+  labelEl.textContent = current === 'ALL' ? 'All' : (currentCat ? currentCat.name : 'All');
+  let html = `<button type="button" class="chip ${current === 'ALL' ? activeClass : ''}" onclick="setFilter('${type}','ALL')">All</button>`;
+  html += cats.map(c =>
+    `<button type="button" class="chip ${current === c.id ? activeClass : ''}" onclick="setFilter('${type}','${c.id}')">${c.name}</button>`
+  ).join('');
+  chipsEl.innerHTML = html;
+}
+
+function renderCategories(){
+  populateCategorySelect();
+  renderFilterMenu('expense');
+  renderFilterMenu('income');
+  const list = document.getElementById('catlist');
+  list.innerHTML = state.categories.map(c =>
+    `<span class="cat-tag">${c.name} (${c.type}) <button type="button" onclick="removeCategory('${c.id}')">✕</button></span>`
+  ).join('');
+}
+
+async function addCategory(){
+  const inp = document.getElementById('newCatName');
+  const typeEl = document.getElementById('newCatType');
+  const name = inp.value.trim();
+  const type = typeEl.value;
+  if (!name || name.length > 60) return;
+  inp.value = '';
+  setSyncStatus('Saving...');
+  await userCatsRef(currentUser.uid).add({ name, type }).catch(e => alert('Could not save: ' + e.message));
+}
+
+function removeCategory(id){
+  const cat = getCategoryById(id);
+  if (!cat) return;
+  const linked = state.txns.filter(t => t.categoryId === id);
+  const msg = linked.length > 0
+    ? `Deleting "${cat.name}" will also permanently remove ${linked.length} linked transaction(s).`
+    : `Are you sure you want to delete category "${cat.name}"?`;
+
+  openConfirmModal('Delete Category?', msg, 'Delete Category', async () => {
+    setSyncStatus('Saving...');
+    const batch = db.batch();
+    batch.delete(userCatsRef(currentUser.uid).doc(id));
+    linked.forEach(t => batch.delete(userTxnsRef(currentUser.uid).doc(t.id)));
+    await batch.commit().catch(e => alert('Could not delete: ' + e.message));
+    if (activeFilter[cat.type] === id) activeFilter[cat.type] = 'ALL';
+  });
+}
+
+async function addTxn(){
+  const type = document.getElementById('type').value;
+  const amount = parseFloat(document.getElementById('amount').value);
+  const categoryId = document.getElementById('categoryId').value;
+  const createdAt = document.getElementById('createdAt').value || new Date().toISOString().slice(0, 10);
+  const note = document.getElementById('note').value.trim();
+  if (!amount || amount <= 0 || !categoryId) {
+    alert('Please enter a valid amount (> 0) and select a category.');
+    return;
+  }
+  document.getElementById('amount').value = '';
+  document.getElementById('note').value = '';
+  setSyncStatus('Saving...');
+  await userTxnsRef(currentUser.uid).add({ amount, type, categoryId, createdAt, note })
+    .catch(e => alert('Could not save: ' + e.message));
+}
+
+function openEditModal(id){
+  const txn = state.txns.find(t => t.id === id);
+  if (!txn) return;
+  document.getElementById('editTxnId').value = txn.id;
+  document.getElementById('editType').value = txn.type;
+  populateEditCategorySelect(txn.categoryId);
+  document.getElementById('editAmount').value = txn.amount;
+  document.getElementById('editCreatedAt').value = txn.createdAt;
+  document.getElementById('editNote').value = txn.note || '';
+  document.getElementById('editModal').classList.add('open');
+}
+
+function populateEditCategorySelect(selectedCatId){
+  const t = document.getElementById('editType').value;
+  const sel = document.getElementById('editCategoryId');
+  const matching = state.categories.filter(c => c.type === t);
+  sel.innerHTML = matching.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+  if (selectedCatId && matching.some(c => c.id === selectedCatId)) sel.value = selectedCatId;
+}
+
+function closeEditModal(){
+  document.getElementById('editModal').classList.remove('open');
+}
+
+async function saveEditTxn(){
+  const id = document.getElementById('editTxnId').value;
+  const type = document.getElementById('editType').value;
+  const amount = parseFloat(document.getElementById('editAmount').value);
+  const categoryId = document.getElementById('editCategoryId').value;
+  const createdAt = document.getElementById('editCreatedAt').value || new Date().toISOString().slice(0, 10);
+  const note = document.getElementById('editNote').value.trim();
+  if (!amount || amount <= 0 || !categoryId) {
+    alert('Please enter a valid amount (> 0) and select a category.');
+    return;
+  }
+  closeEditModal();
+  setSyncStatus('Saving...');
+  await userTxnsRef(currentUser.uid).doc(id).update({ amount, type, categoryId, createdAt, note })
+    .catch(e => alert('Could not save: ' + e.message));
+}
+
+function deleteTxn(id){
+  const txn = state.txns.find(t => t.id === id);
+  if (!txn) return;
+  const cat = getCategoryById(txn.categoryId);
+  const label = cat ? cat.name : txn.categoryId;
+  openConfirmModal('Delete Transaction?', `Remove "${label}" (${fmt(txn.amount)}) from your list?`, 'Delete Entry', async () => {
+    setSyncStatus('Saving...');
+    await userTxnsRef(currentUser.uid).doc(id).delete().catch(e => alert('Could not delete: ' + e.message));
+  });
+}
+
+function openConfirmModal(title, msg, okText, onConfirm){
+  document.getElementById('confirmTitle').textContent = title;
+  document.getElementById('confirmMsg').textContent = msg;
+  const okBtn = document.getElementById('confirmOkBtn');
+  okBtn.textContent = okText;
+  okBtn.onclick = () => { closeConfirmModal(); onConfirm(); };
+  document.getElementById('confirmModal').classList.add('open');
+}
+
+function closeConfirmModal(){
+  document.getElementById('confirmModal').classList.remove('open');
+}
+
+function renderSectionList(type){
+  const listEl = document.getElementById(type === 'expense' ? 'expTxnList' : 'incTxnList');
+  const totalEl = document.getElementById(type === 'expense' ? 'expFilteredTotal' : 'incFilteredTotal');
+  const filterCat = activeFilter[type];
+  let items = state.txns.filter(t => t.type === type);
+  if (filterCat !== 'ALL') items = items.filter(t => t.categoryId === filterCat);
+  const sectionSum = items.reduce((sum, t) => sum + t.amount, 0);
+  totalEl.textContent = fmt(sectionSum);
+  if (items.length === 0) {
+    listEl.innerHTML = `<div class="empty">No ${type} entries found for this filter.</div>`;
+    return;
+  }
+  listEl.innerHTML = items.map(t => {
+    const cat = getCategoryById(t.categoryId);
+    const catLabel = cat ? cat.name : t.categoryId;
+    return `
+      <li>
+        <div>
+          <div>${catLabel}${t.note ? ' — ' + t.note : ''}</div>
+          <div class="meta">${t.createdAt}</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:2px;">
+          <span class="amt ${t.type === 'income' ? 'inc' : 'exp'}">${t.type === 'income' ? '+' : '−'}${fmt(t.amount)}</span>
+          <button type="button" class="icon-btn" title="Edit" onclick="openEditModal('${t.id}')">✏️</button>
+          <button type="button" class="icon-btn" title="Delete" onclick="deleteTxn('${t.id}')">🗑</button>
+        </div>
+      </li>`;
+  }).join('');
+}
+
+function renderAll(){
+  let income = 0, expense = 0;
+  state.txns.forEach(t => { if (t.type === 'income') income += t.amount; else expense += t.amount; });
+  const balance = income - expense;
+  const balEl = document.getElementById('balance');
+  balEl.textContent = fmt(balance);
+  balEl.className = 'amt ' + (balance < 0 ? 'neg' : 'pos');
+  document.getElementById('totalIncome').textContent = fmt(income);
+  document.getElementById('totalExpense').textContent = fmt(expense);
+  renderFilterMenu('expense');
+  renderFilterMenu('income');
+  renderSectionList('expense');
+  renderSectionList('income');
+}
+
+document.getElementById('createdAt').valueAsDate = new Date();
+</script>
+</body>
+</html>
