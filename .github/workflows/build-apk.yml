@@ -32,13 +32,15 @@ jobs:
           echo "ANDROID_SDK_ROOT=$PWD/android-sdk" >> $GITHUB_ENV
           echo "$PWD/android-sdk/cmdline-tools/latest/bin:$PWD/android-sdk/platform-tools" >> $GITHUB_PATH
           yes | "$PWD/android-sdk/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$PWD/android-sdk" --licenses > /dev/null 2>&1 || true
-          "$PWD/android-sdk/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$PWD/android-sdk" "platform-tools" "platforms;android-34" "build-tools;34.0.0" > /dev/null
+          "$PWD/android-sdk/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$PWD/android-sdk" "platform-tools" "platforms;android-33" "build-tools;33.0.2" > /dev/null
 
       - name: Create minimal Android WebView project
         run: |
           mkdir -p app/src/main/java/com/hisaabkitab/app app/src/main/res/layout app/src/main/res/values app/src/main/assets gradle/wrapper
 
           cp index.html app/src/main/assets/index.html
+
+          echo "sdk.dir=$PWD/android-sdk" > local.properties
 
           cat << 'EOF' > settings.gradle
           rootProject.name = "HisaabKitab"
@@ -52,7 +54,7 @@ jobs:
               mavenCentral()
             }
             dependencies {
-              classpath 'com.android.tools.build:gradle:8.1.4'
+              classpath 'com.android.tools.build:gradle:8.1.1'
             }
           }
           allprojects {
@@ -69,11 +71,11 @@ jobs:
           }
           android {
             namespace "com.hisaabkitab.app"
-            compileSdk 34
+            compileSdk 33
             defaultConfig {
               applicationId "com.hisaabkitab.app"
               minSdk 24
-              targetSdk 34
+              targetSdk 33
               versionCode 1
               versionName "1.0"
             }
@@ -149,17 +151,17 @@ jobs:
           cat << 'EOF' > gradle/wrapper/gradle-wrapper.properties
           distributionBase=GRADLE_USER_HOME
           distributionPath=wrapper/dists
-          distributionUrl=https\://services.gradle.org/distributions/gradle-8.2-bin.zip
+          distributionUrl=https\://services.gradle.org/distributions/gradle-8.0-bin.zip
           zipStoreBase=GRADLE_USER_HOME
           zipStorePath=wrapper/dists
           EOF
 
-          curl -sSL https://raw.githubusercontent.com/gradle/gradle/v8.2.0/gradlew -o gradlew
-          curl -sSL https://raw.githubusercontent.com/gradle/gradle/v8.2.0/gradle/wrapper/gradle-wrapper.jar -o gradle/wrapper/gradle-wrapper.jar
+          curl -sSL https://raw.githubusercontent.com/gradle/gradle/v8.0.0/gradlew -o gradlew
+          curl -sSL https://raw.githubusercontent.com/gradle/gradle/v8.0.0/gradle/wrapper/gradle-wrapper.jar -o gradle/wrapper/gradle-wrapper.jar
           chmod +x gradlew
 
       - name: Build Debug APK
-        run: ./gradlew assembleDebug --stacktrace --no-daemon
+        run: ./gradlew assembleDebug --no-daemon
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
