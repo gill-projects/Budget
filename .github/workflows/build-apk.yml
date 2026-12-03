@@ -52,7 +52,7 @@ jobs:
               mavenCentral()
             }
             dependencies {
-              classpath 'com.android.tools.build:gradle:8.2.2'
+              classpath 'com.android.tools.build:gradle:8.1.4'
             }
           }
           allprojects {
@@ -146,8 +146,10 @@ jobs:
           }
           EOF
 
+          gradle wrapper --gradle-version 8.2 --no-daemon
+
       - name: Build Debug APK
-        run: gradle assembleDebug --no-daemon
+        run: ./gradlew assembleDebug --stacktrace --no-daemon
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
