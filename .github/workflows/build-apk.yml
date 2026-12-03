@@ -85,9 +85,6 @@ jobs:
               }
             }
           }
-          dependencies {
-            implementation 'androidx.appcompat:appcompat:1.6.1'
-          }
           EOF
 
           cat << 'EOF' > app/src/main/res/values/strings.xml
@@ -111,7 +108,7 @@ jobs:
             <application
                 android:label="@string/app_name"
                 android:usesCleartextTraffic="true"
-                android:theme="@style/Theme.AppCompat.Light.NoActionBar">
+                android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar">
               <activity
                   android:name=".MainActivity"
                   android:exported="true">
@@ -127,13 +124,13 @@ jobs:
           cat << 'EOF' > app/src/main/java/com/hisaabkitab/app/MainActivity.java
           package com.hisaabkitab.app;
 
+          import android.app.Activity;
           import android.os.Bundle;
           import android.webkit.WebSettings;
           import android.webkit.WebView;
           import android.webkit.WebViewClient;
-          import androidx.appcompat.app.AppCompatActivity;
 
-          public class MainActivity extends AppCompatActivity {
+          public class MainActivity extends Activity {
             @Override
             protected void onCreate(Bundle savedInstanceState) {
               super.onCreate(savedInstanceState);
