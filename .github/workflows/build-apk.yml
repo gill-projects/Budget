@@ -36,7 +36,7 @@ jobs:
 
       - name: Create minimal Android WebView project
         run: |
-          mkdir -p app/src/main/java/com/hisaabkitab/app app/src/main/res/layout app/src/main/res/values app/src/main/assets
+          mkdir -p app/src/main/java/com/hisaabkitab/app app/src/main/res/layout app/src/main/res/values app/src/main/assets gradle/wrapper
 
           cp index.html app/src/main/assets/index.html
 
@@ -146,7 +146,17 @@ jobs:
           }
           EOF
 
-          gradle wrapper --gradle-version 8.2 --no-daemon
+          cat << 'EOF' > gradle/wrapper/gradle-wrapper.properties
+          distributionBase=GRADLE_USER_HOME
+          distributionPath=wrapper/dists
+          distributionUrl=https\://services.gradle.org/distributions/gradle-8.2-bin.zip
+          zipStoreBase=GRADLE_USER_HOME
+          zipStorePath=wrapper/dists
+          EOF
+
+          curl -sSL https://raw.githubusercontent.com/gradle/gradle/v8.2.0/gradlew -o gradlew
+          curl -sSL https://raw.githubusercontent.com/gradle/gradle/v8.2.0/gradle/wrapper/gradle-wrapper.jar -o gradle/wrapper/gradle-wrapper.jar
+          chmod +x gradlew
 
       - name: Build Debug APK
         run: ./gradlew assembleDebug --stacktrace --no-daemon
