@@ -22,7 +22,17 @@ jobs:
           java-version: "17"
 
       - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+        run: |
+          mkdir -p android-sdk/cmdline-tools
+          curl -sSL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o cmdline-tools.zip
+          unzip -q cmdline-tools.zip -d android-sdk/cmdline-tools
+          mv android-sdk/cmdline-tools/cmdline-tools android-sdk/cmdline-tools/latest
+          rm cmdline-tools.zip
+          echo "ANDROID_HOME=$PWD/android-sdk" >> $GITHUB_ENV
+          echo "ANDROID_SDK_ROOT=$PWD/android-sdk" >> $GITHUB_ENV
+          echo "$PWD/android-sdk/cmdline-tools/latest/bin:$PWD/android-sdk/platform-tools" >> $GITHUB_PATH
+          yes | "$PWD/android-sdk/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$PWD/android-sdk" --licenses > /dev/null 2>&1 || true
+          "$PWD/android-sdk/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$PWD/android-sdk" "platform-tools" "platforms;android-34" "build-tools;34.0.0" > /dev/null
 
       - name: Create minimal Android WebView project
         run: |
