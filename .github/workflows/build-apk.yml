@@ -32,7 +32,7 @@ jobs:
           echo "ANDROID_SDK_ROOT=$PWD/android-sdk" >> $GITHUB_ENV
           echo "$PWD/android-sdk/cmdline-tools/latest/bin:$PWD/android-sdk/platform-tools" >> $GITHUB_PATH
           yes | "$PWD/android-sdk/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$PWD/android-sdk" --licenses > /dev/null 2>&1 || true
-          "$PWD/android-sdk/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$PWD/android-sdk" "platform-tools" "platforms;android-33" "build-tools;33.0.2" > /dev/null
+          "$PWD/android-sdk/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$PWD/android-sdk" "platform-tools" "platforms;android-35" "build-tools;35.0.0" > /dev/null
 
       - name: Create minimal Android WebView project
         run: |
@@ -69,11 +69,11 @@ jobs:
           }
           android {
             namespace "com.hisaabkitab.app"
-            compileSdk 33
+            compileSdk 35
             defaultConfig {
               applicationId "com.hisaabkitab.app"
               minSdk 24
-              targetSdk 33
+              targetSdk 35
               versionCode 1
               versionName "1.0"
             }
