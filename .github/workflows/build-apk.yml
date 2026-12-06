@@ -112,7 +112,7 @@ jobs:
                   android:exported="true">
                 <intent-filter>
                   <action android:name="android.intent.action.MAIN" />
-                  <category android:name="android.intent.category.LAUNCHER" />
+                  <category android:name="android.intent.action.LAUNCHER" />
                 </intent-filter>
               </activity>
             </application>
@@ -124,6 +124,7 @@ jobs:
 
           import android.app.Activity;
           import android.os.Bundle;
+          import android.os.Message;
           import android.webkit.WebChromeClient;
           import android.webkit.WebSettings;
           import android.webkit.WebView;
@@ -134,13 +135,22 @@ jobs:
             protected void onCreate(Bundle savedInstanceState) {
               super.onCreate(savedInstanceState);
               setContentView(R.layout.activity_main);
-              WebView webView = findViewById(R.id.webview);
+              final WebView webView = findViewById(R.id.webview);
               WebSettings settings = webView.getSettings();
               settings.setJavaScriptEnabled(true);
               settings.setDomStorageEnabled(true);
+              settings.setJavaScriptCanOpenWindowsAutomatically(true);
               settings.setSupportMultipleWindows(true);
               webView.setWebViewClient(new WebViewClient());
-              webView.setWebChromeClient(new WebChromeClient());
+              webView.setWebChromeClient(new WebChromeClient() {
+                @Override
+                public boolean onCreateWindow(WebView view, boolean isDialog, boolean isUserGesture, Message resultMsg) {
+                  WebView.WebViewTransport transport = (WebView.WebViewTransport) resultMsg.obj;
+                  transport.setWebView(webView);
+                  resultMsg.sendToTarget();
+                  return true;
+                }
+              });
               webView.loadUrl("https://gill-projects.github.io/Budget/");
             }
           }
