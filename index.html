@@ -307,11 +307,13 @@ let unsubTxns = null;
 let state = { categories: [], txns: [] };
 let activeFilter = { expense: 'ALL', income: 'ALL' };
 
+auth.getRedirectResult().catch(err => {
+  alert('Sign-in failed: ' + err.message);
+});
+
 function signIn(){
   const provider = new firebase.auth.GoogleAuthProvider();
-  auth.signInWithPopup(provider).catch(err => {
-    alert('Sign-in failed: ' + err.message);
-  });
+  auth.signInWithRedirect(provider);
 }
 
 function signOutUser(){
