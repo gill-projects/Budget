@@ -1,178 +1,91 @@
-name: Build Android APK
+cat << 'EOF' > app/src/main/java/com/hisaabkitab/app/MainActivity.java
+package com.hisaabkitab.app;
 
-on:
-  workflow_dispatch:
-  push:
-    branches: [ "main", "master" ]
-    paths:
-      - "index.html"
-      - ".github/workflows/build-apk.yml"
+import android.app.Activity;
+import android.os.Bundle;
+import android.os.Message;
+import android.view.ViewGroup;
+import android.webkit.WebChromeClient;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
 
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+public class MainActivity extends Activity {
+  private WebView mainWebView;
+  private WebView popupWebView;
 
-      - name: Setup Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "17"
+  @Override
+  protected void onCreate(Bundle savedInstanceState) {
+    super.onCreate(savedInstanceState);
+    setContentView(R.layout.activity_main);
+    mainWebView = findViewById(R.id.webview);
+    configureWebView(mainWebView);
 
-      - name: Setup Android SDK
-        run: |
-          mkdir -p android-sdk/cmdline-tools
-          curl -sSL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o cmdline-tools.zip
-          unzip -q cmdline-tools.zip -d android-sdk/cmdline-tools
-          mv android-sdk/cmdline-tools/cmdline-tools android-sdk/cmdline-tools/latest
-          rm cmdline-tools.zip
-          echo "ANDROID_HOME=$PWD/android-sdk" >> $GITHUB_ENV
-          echo "ANDROID_SDK_ROOT=$PWD/android-sdk" >> $GITHUB_ENV
-          echo "$PWD/android-sdk/cmdline-tools/latest/bin:$PWD/android-sdk/platform-tools" >> $GITHUB_PATH
-          yes | "$PWD/android-sdk/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$PWD/android-sdk" --licenses > /dev/null 2>&1 || true
-          "$PWD/android-sdk/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$PWD/android-sdk" "platform-tools" "platforms;android-33" "build-tools;33.0.2" > /dev/null
-
-      - name: Create minimal Android WebView project
-        run: |
-          mkdir -p app/src/main/java/com/hisaabkitab/app app/src/main/res/layout app/src/main/res/values gradle/wrapper
-
-          echo "sdk.dir=$PWD/android-sdk" > local.properties
-
-          cat << 'EOF' > settings.gradle
-          rootProject.name = "HisaabKitab"
-          include ':app'
-          EOF
-
-          cat << 'EOF' > build.gradle
-          buildscript {
-            repositories {
-              google()
-              mavenCentral()
-            }
-            dependencies {
-              classpath 'com.android.tools.build:gradle:8.1.1'
-            }
+    mainWebView.setWebChromeClient(new WebChromeClient() {
+      @Override
+      public boolean onCreateWindow(WebView view, boolean isDialog, boolean isUserGesture, Message resultMsg) {
+        popupWebView = new WebView(MainActivity.this);
+        configureWebView(popupWebView);
+        popupWebView.setLayoutParams(new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.MATCH_PARENT
+        ));
+        popupWebView.setWebViewClient(new WebViewClient());
+        popupWebView.setWebChromeClient(new WebChromeClient() {
+          @Override
+          public void onCloseWindow(WebView window) {
+            removePopupWebView();
           }
-          allprojects {
-            repositories {
-              google()
-              mavenCentral()
-            }
-          }
-          EOF
+        });
 
-          cat << 'EOF' > app/build.gradle
-          plugins {
-            id 'com.android.application'
-          }
-          android {
-            namespace "com.hisaabkitab.app"
-            compileSdk 33
-            defaultConfig {
-              applicationId "com.hisaabkitab.app"
-              minSdk 24
-              targetSdk 33
-              versionCode 1
-              versionName "1.0"
-            }
-            buildTypes {
-              release {
-                minifyEnabled false
-              }
-            }
-          }
-          EOF
+        FrameLayout root = (FrameLayout) mainWebView.getParent();
+        root.addView(popupWebView);
 
-          cat << 'EOF' > app/src/main/res/values/strings.xml
-          <resources>
-            <string name="app_name">Hisaab Kitab</string>
-          </resources>
-          EOF
+        WebView.WebViewTransport transport = (WebView.WebViewTransport) resultMsg.obj;
+        transport.setWebView(popupWebView);
+        resultMsg.sendToTarget();
+        return true;
+      }
 
-          cat << 'EOF' > app/src/main/res/layout/activity_main.xml
-          <?xml version="1.0" encoding="utf-8"?>
-          <WebView xmlns:android="http://schemas.android.com/apk/res/android"
-              android:id="@+id/webview"
-              android:layout_width="match_parent"
-              android:layout_height="match_parent" />
-          EOF
+      @Override
+      public void onCloseWindow(WebView window) {
+        removePopupWebView();
+      }
+    });
 
-          cat << 'EOF' > app/src/main/AndroidManifest.xml
-          <?xml version="1.0" encoding="utf-8"?>
-          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-            <uses-permission android:name="android.permission.INTERNET" />
-            <application
-                android:label="@string/app_name"
-                android:usesCleartextTraffic="true"
-                android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar">
-              <activity
-                  android:name=".MainActivity"
-                  android:exported="true">
-                <intent-filter>
-                  <action android:name="android.intent.action.MAIN" />
-                  <category android:name="android.intent.action.LAUNCHER" />
-                </intent-filter>
-              </activity>
-            </application>
-          </manifest>
-          EOF
+    mainWebView.loadUrl("https://gill-projects.github.io/Budget/");
+  }
 
-          cat << 'EOF' > app/src/main/java/com/hisaabkitab/app/MainActivity.java
-          package com.hisaabkitab.app;
+  private void configureWebView(WebView webView) {
+    WebSettings settings = webView.getSettings();
+    settings.setJavaScriptEnabled(true);
+    settings.setDomStorageEnabled(true);
+    settings.setJavaScriptCanOpenWindowsAutomatically(true);
+    settings.setSupportMultipleWindows(true);
+    webView.setWebViewClient(new WebViewClient());
+  }
 
-          import android.app.Activity;
-          import android.os.Bundle;
-          import android.os.Message;
-          import android.webkit.WebChromeClient;
-          import android.webkit.WebSettings;
-          import android.webkit.WebView;
-          import android.webkit.WebViewClient;
+  private void removePopupWebView() {
+    if (popupWebView != null) {
+      ViewGroup parent = (ViewGroup) popupWebView.getParent();
+      if (parent != null) {
+        parent.removeView(popupWebView);
+      }
+      popupWebView.destroy();
+      popupWebView = null;
+    }
+  }
 
-          public class MainActivity extends Activity {
-            @Override
-            protected void onCreate(Bundle savedInstanceState) {
-              super.onCreate(savedInstanceState);
-              setContentView(R.layout.activity_main);
-              final WebView webView = findViewById(R.id.webview);
-              WebSettings settings = webView.getSettings();
-              settings.setJavaScriptEnabled(true);
-              settings.setDomStorageEnabled(true);
-              settings.setJavaScriptCanOpenWindowsAutomatically(true);
-              settings.setSupportMultipleWindows(true);
-              webView.setWebViewClient(new WebViewClient());
-              webView.setWebChromeClient(new WebChromeClient() {
-                @Override
-                public boolean onCreateWindow(WebView view, boolean isDialog, boolean isUserGesture, Message resultMsg) {
-                  WebView.WebViewTransport transport = (WebView.WebViewTransport) resultMsg.obj;
-                  transport.setWebView(webView);
-                  resultMsg.sendToTarget();
-                  return true;
-                }
-              });
-              webView.loadUrl("https://gill-projects.github.io/Budget/");
-            }
-          }
-          EOF
-
-          cat << 'EOF' > gradle/wrapper/gradle-wrapper.properties
-          distributionBase=GRADLE_USER_HOME
-          distributionPath=wrapper/dists
-          distributionUrl=https\://services.gradle.org/distributions/gradle-8.0-bin.zip
-          zipStoreBase=GRADLE_USER_HOME
-          zipStorePath=wrapper/dists
-          EOF
-
-          curl -sSL https://raw.githubusercontent.com/gradle/gradle/v8.0.0/gradlew -o gradlew
-          curl -sSL https://raw.githubusercontent.com/gradle/gradle/v8.0.0/gradle/wrapper/gradle-wrapper.jar -o gradle/wrapper/gradle-wrapper.jar
-          chmod +x gradlew
-
-      - name: Build Debug APK
-        run: ./gradlew assembleDebug --no-daemon
-
-      - name: Upload APK Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: hisaab-kitab-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+  @Override
+  public void onBackPressed() {
+    if (popupWebView != null) {
+      removePopupWebView();
+    } else if (mainWebView != null && mainWebView.canGoBack()) {
+      mainWebView.goBack();
+    } else {
+      super.onBackPressed();
+    }
+  }
+}
+EOF
