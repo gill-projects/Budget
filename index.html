@@ -1,580 +1,233 @@
-<!DOCTYPE html>
-<html lang="en" dir="ltr">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Hisaab Kitab</title>
-<style>
+name: Build Android APK
 
-:root{
-  --bg:#f3f6f4;--surface:#ffffff;--surface-2:#f7faf8;--text:#17251f;
-  --muted:#718078;--border:#e3ebe6;--accent:#16734a;--accent-hover:#105c3b;
-  --accent-soft:#e8f5ee;--accent2:#c44747;--danger-soft:#fff0ef;
-  --warn:#a96b16;--radius:20px;--shadow:0 12px 34px rgba(25,55,39,.07);
-  color-scheme:light;
-}
-*{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{
-  margin:0;background:
-    radial-gradient(ellipse at 12% 0%,rgba(35,130,83,.09),transparent 34rem),
-    var(--bg);color:var(--text);
-  font-family:Inter,"Segoe UI",system-ui,-apple-system,sans-serif;
-  padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);
-  line-height:1.5;
-}
-.wrap{max-width:1120px;margin:0 auto;padding:34px 26px 72px}
-h1{font-size:clamp(1.55rem,3vw,2.15rem);letter-spacing:-.045em;margin:0;font-weight:800}
-.sub{color:var(--muted);font-size:.94rem;margin:5px 0 24px}
-.card{
-  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
-  padding:23px;margin-bottom:20px;box-shadow:var(--shadow)
-}
-#appScreen>h1{display:flex;align-items:center;gap:10px}
-#appScreen>h1:before{
-  content:"";display:inline-block;width:12px;height:34px;border-radius:9px;
-  background:linear-gradient(180deg,#35a56c,#12643f)
-}
-.auth-bar{
-  display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;
-  background:rgba(255,255,255,.86);backdrop-filter:blur(12px);
-  border:1px solid var(--border);border-radius:16px;padding:12px 16px;margin-bottom:20px;
-  box-shadow:0 5px 18px rgba(25,55,39,.04)
-}
-.user-info{display:flex;align-items:center;gap:10px;font-size:.9rem;font-weight:650}
-.user-info img{width:36px;height:36px;border-radius:50%;object-fit:cover;background:var(--surface-2);border:2px solid var(--border)}
-.sync-status{font-size:.8rem;color:var(--muted);display:inline-flex;align-items:center;gap:7px}
-.sync-status:before{content:"";width:7px;height:7px;border-radius:50%;background:#2eaa70;display:inline-block}
-.balance{
-  position:relative;overflow:hidden;text-align:left;padding:28px 30px;
-  background:linear-gradient(125deg,#124d36 0%,#18764c 62%,#23945f 100%);
-  color:#fff;border:0;box-shadow:0 18px 38px rgba(20,105,66,.2)
-}
-.balance:after{content:"";position:absolute;width:270px;height:270px;border:1px solid rgba(255,255,255,.13);border-radius:50%;right:-65px;top:-155px;box-shadow:0 0 0 28px rgba(255,255,255,.035),0 0 0 58px rgba(255,255,255,.025)}
-.balance .l{color:rgba(255,255,255,.76)!important;font-size:.88rem!important;font-weight:600}
-.balance .amt{font-size:clamp(2rem,5vw,3rem);font-weight:800;letter-spacing:-.05em;margin:5px 0 22px;position:relative;z-index:1}
-.balance .amt.neg{color:#ffd5d2}.balance .amt.pos{color:#fff}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:0;max-width:560px;position:relative;z-index:1}
-.stat{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:13px 15px;text-align:left}
-.stat .l{font-size:.76rem;color:rgba(255,255,255,.72)!important;margin-bottom:3px}
-.stat .v{font-size:1.05rem;font-weight:750;color:#fff!important}
-h3{font-size:1.08rem;margin:0 0 17px;letter-spacing:-.02em}
-label{display:block;font-size:.8rem;color:var(--muted);margin:14px 0 6px;font-weight:700}
-input,select{
-  width:100%;min-height:46px;padding:11px 13px;border-radius:12px;border:1px solid #dce6df;
-  background:var(--surface-2);color:var(--text);font:inherit;font-size:.94rem;outline:none;
-  transition:border-color .18s,box-shadow .18s,background .18s
-}
-input:focus,select:focus{border-color:#51a77a;box-shadow:0 0 0 3px rgba(38,142,87,.12);background:#fff}
-.row{display:flex;gap:14px}.row>*{flex:1;min-width:0}
-button{
-  margin-top:16px;width:100%;min-height:46px;padding:11px 17px;border:0;border-radius:12px;
-  background:var(--accent);color:#fff;font:inherit;font-size:.92rem;font-weight:750;
-  cursor:pointer;transition:transform .16s,background .16s,box-shadow .16s;
-  box-shadow:0 5px 12px rgba(22,115,74,.13)
-}
-button:hover{background:var(--accent-hover);transform:translateY(-1px)}
-button:active{transform:translateY(0)}
-button:focus-visible,.chip:focus-visible,.icon-btn:focus-visible{outline:3px solid rgba(38,142,87,.25);outline-offset:2px}
-button.small{margin:0;width:auto;min-height:38px;padding:8px 14px;font-size:.83rem;box-shadow:none}
-button.danger,.btn-danger{background:var(--accent2);box-shadow:none}
-button.danger:hover,.btn-danger:hover{background:#a93636}
-#googleBtn{background:#fff;color:#24332c;border:1px solid var(--border);display:inline-flex;align-items:center;justify-content:center;gap:9px;width:auto;padding:13px 22px;margin:0 auto;box-shadow:0 8px 22px rgba(20,50,35,.09)}
-#googleBtn:hover{background:#f7faf8}
-.catlist{display:flex;flex-wrap:wrap;gap:8px;margin-top:2px}
-.cat-tag{padding:7px 11px;border-radius:999px;background:var(--accent-soft);border:1px solid #d7eddf;color:#225d3e;font-size:.79rem;font-weight:650;display:inline-flex;align-items:center;gap:9px}
-.cat-tag button{all:unset;cursor:pointer;color:var(--accent2);font-weight:800;margin:0;width:auto;line-height:1;padding:1px 2px}
-.cat-row{display:flex;gap:9px;align-items:center;margin-top:17px}
-.cat-row input{flex:1}.cat-row select{max-width:145px}
-details.filter-menu{background:var(--surface-2);border:1px solid var(--border);border-radius:13px;padding:11px 13px;margin:0 0 12px}
-details.filter-menu summary{cursor:pointer;font-size:.84rem;font-weight:700;color:var(--text);list-style:none;display:flex;justify-content:space-between;align-items:center}
-details.filter-menu summary::-webkit-details-marker{display:none}
-.filter-chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px;padding-top:11px;border-top:1px solid var(--border)}
-.chip{all:unset;cursor:pointer;padding:7px 12px;border-radius:999px;font-size:.78rem;font-weight:650;background:#fff;border:1px solid var(--border);color:var(--muted)}
-.chip.active-inc{background:var(--accent);color:#fff;border-color:var(--accent)}
-.chip.active-exp{background:var(--accent2);color:#fff;border-color:var(--accent2)}
-.sec-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
-.sec-head h3{margin:0;font-size:1rem}
-.sec-total{font-size:.9rem;font-weight:800;white-space:nowrap}
-ul.txn{list-style:none;padding:0;margin:0}
-ul.txn li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 2px;border-bottom:1px solid #edf1ee}
-ul.txn li:last-child{border-bottom:0;padding-bottom:2px}
-.txn .meta{font-size:.76rem;color:var(--muted);margin-top:3px}
-.txn .amt{font-weight:800;font-size:.88rem;white-space:nowrap}
-.txn .amt.inc{color:var(--accent)}.txn .amt.exp{color:var(--accent2)}
-.icon-btn{background:transparent!important;box-shadow:none!important;border:1px solid transparent!important;color:var(--muted);font-size:.95rem;cursor:pointer;padding:6px!important;margin:0!important;width:auto!important;min-height:34px!important;border-radius:9px!important}
-.icon-btn:hover{background:var(--surface-2)!important;color:var(--text);transform:none}
-.empty{color:var(--muted);text-align:center;padding:24px 0;font-size:.88rem}
-.modal-backdrop{position:fixed;inset:0;background:rgba(12,25,18,.55);backdrop-filter:blur(5px);display:none;align-items:center;justify-content:center;padding:16px;z-index:999}
-.modal-backdrop.open{display:flex}
-.modal-box{width:100%;max-width:460px;max-height:min(90vh,760px);overflow:auto;background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:23px;box-shadow:0 24px 70px rgba(0,0,0,.25)}
-.modal-title{font-size:1.12rem;font-weight:800;margin:0 0 8px}
-.modal-msg{font-size:.9rem;color:var(--muted);margin:0 0 14px;line-height:1.55}
-.modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
-.btn-danger,.btn-safe{border:0;border-radius:11px;padding:10px 16px;font:inherit;font-size:.87rem;font-weight:750;cursor:pointer;margin:0;width:auto;min-height:42px}
-.btn-safe{background:#eaf3ed;color:#24583c;box-shadow:none}
-.btn-safe:hover{background:#dcece2}
-.signin-screen{text-align:center;padding:clamp(70px,14vh,150px) 20px}
-.signin-screen h1{font-size:clamp(2rem,5vw,2.8rem);letter-spacing:-.05em}
-.signin-screen p{color:var(--muted);max-width:440px;margin:12px auto 26px;font-size:1rem}
-#signinScreen{min-height:100vh;display:flex;align-items:center;justify-content:center}
-#signinScreen .signin-screen{width:min(100%,620px);background:rgba(255,255,255,.9);border:1px solid var(--border);border-radius:28px;box-shadow:var(--shadow);padding:64px 30px}
-@media(min-width:850px){
-  #appScreen{display:grid;grid-template-columns:1fr 1fr;column-gap:20px;align-items:start}
-  #appScreen>h1,#appScreen>.sub,#appScreen>.auth-bar,#appScreen>.balance{grid-column:1/-1}
-  #appScreen>.card:nth-of-type(3){grid-column:1/-1}
-  #appScreen>.card:nth-of-type(4){grid-column:1/-1}
-  #appScreen>.card:nth-of-type(5){grid-column:1}
-  #appScreen>.card:nth-of-type(6){grid-column:2}
-  #appScreen>.card:nth-of-type(7){grid-column:1/-1}
-}
-@media(max-width:600px){
-  .wrap{padding:23px 14px 48px}
-  .card{padding:18px;border-radius:17px;margin-bottom:15px}
-  .balance{padding:23px 20px}
-  .row{gap:9px}
-  .row label{font-size:.76rem}
-  .cat-row{flex-wrap:wrap}
-  .cat-row input{flex-basis:100%}
-  .cat-row select{flex:1;max-width:none}
-  .auth-bar{padding:11px 12px}
-  .sync-status{font-size:.73rem}
-  .txn li{align-items:flex-start!important}
-  .txn li>div:last-child{flex-wrap:wrap;justify-content:flex-end}
-  .modal-actions{flex-wrap:wrap}
-  .modal-actions button{flex:1}
-  #signinScreen .signin-screen{padding:48px 20px}
-}
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "main", "master" ]
+    paths:
+      - "index.html"
+      - ".github/workflows/build-apk.yml"
 
-</style>
-</head>
-<body>
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-<!-- Signed-out screen -->
-<div class="wrap" id="signinScreen" style="display:none;">
-  <div class="signin-screen">
-    <h1>📒 Hisaab Kitab</h1>
-    <p>Sign in to keep your own private ledger, safely saved to your account.</p>
-    <button id="googleBtn" onclick="signIn()">Sign in with Google</button>
-  </div>
-</div>
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
 
-<!-- Main app (shown after sign-in) -->
-<div class="wrap" id="appScreen" style="display:none;">
-  <h1>📒 Hisaab Kitab</h1>
-  <div class="sub">Your personal income &amp; expense ledger</div>
+      - name: Setup Android SDK
+        run: |
+          mkdir -p android-sdk/cmdline-tools
+          curl -sSL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o cmdline-tools.zip
+          unzip -q cmdline-tools.zip -d android-sdk/cmdline-tools
+          mv android-sdk/cmdline-tools/cmdline-tools android-sdk/cmdline-tools/latest
+          rm cmdline-tools.zip
+          echo "ANDROID_HOME=$PWD/android-sdk" >> $GITHUB_ENV
+          echo "ANDROID_SDK_ROOT=$PWD/android-sdk" >> $GITHUB_ENV
+          echo "$PWD/android-sdk/cmdline-tools/latest/bin:$PWD/android-sdk/platform-tools" >> $GITHUB_PATH
+          yes | "$PWD/android-sdk/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$PWD/android-sdk" --licenses > /dev/null 2>&1 || true
+          "$PWD/android-sdk/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$PWD/android-sdk" "platform-tools" "platforms;android-35" "build-tools;35.0.0" > /dev/null
 
-  <div class="auth-bar">
-    <div class="user-info">
-      <img id="userAvatar" src="" alt="">
-      <span id="userName"></span>
-    </div>
-    <div style="display:flex;align-items:center;gap:10px;">
-      <span class="sync-status" id="syncStatus">Synced</span>
-      <button type="button" class="small danger" onclick="signOutUser()">Sign Out</button>
-    </div>
-  </div>
+      - name: Create minimal Android WebView project
+        run: |
+          mkdir -p app/src/main/java/com/hisaabkitab/app app/src/main/res/layout app/src/main/res/values gradle/wrapper
 
-  <div class="card balance">
-    <div class="l" style="color:var(--muted);font-size:0.85rem;">Total Balance</div>
-    <div class="amt" id="balance">Rs. 0</div>
-    <div class="grid2">
-      <div class="stat"><div class="l">Total Income</div><div class="v" id="totalIncome" style="color:var(--accent)">Rs. 0</div></div>
-      <div class="stat"><div class="l">Total Expense</div><div class="v" id="totalExpense" style="color:var(--accent2)">Rs. 0</div></div>
-    </div>
-  </div>
+          echo "sdk.dir=$PWD/android-sdk" > local.properties
 
-  <div class="card">
-    <h3>Add New Entry</h3>
-    <div class="row">
-      <div>
-        <label>Type</label>
-        <select id="type" onchange="populateCategorySelect()">
-          <option value="expense">expense</option>
-          <option value="income">income</option>
-        </select>
-      </div>
-      <div>
-        <label>Amount (Rs.)</label>
-        <input type="number" id="amount" placeholder="0" inputmode="decimal">
-      </div>
-    </div>
-    <label>Category</label>
-    <select id="categoryId"></select>
-    <label>Date</label>
-    <input type="date" id="createdAt">
-    <label>Note (optional)</label>
-    <input type="text" id="note" placeholder="e.g. Groceries, Salary...">
-    <button type="button" onclick="addTxn()">Add Entry</button>
-  </div>
+          cat << 'EOF' > settings.gradle
+          rootProject.name = "HisaabKitab"
+          include ':app'
+          EOF
 
-  <div class="card">
-    <div class="sec-head">
-      <h3 style="color:var(--accent2);">Expense Transactions</h3>
-      <span class="sec-total" id="expFilteredTotal" style="color:var(--accent2);">Rs. 0</span>
-    </div>
-    <details class="filter-menu" id="expDetails">
-      <summary><span>Filter Category: <strong id="expFilterLabel">All</strong></span><span>▾</span></summary>
-      <div class="filter-chips" id="expFilterChips"></div>
-    </details>
-    <ul class="txn" id="expTxnList"></ul>
-  </div>
+          cat << 'EOF' > build.gradle
+          buildscript {
+            repositories {
+              google()
+              mavenCentral()
+            }
+            dependencies {
+              classpath 'com.android.tools.build:gradle:8.1.1'
+            }
+          }
+          allprojects {
+            repositories {
+              google()
+              mavenCentral()
+            }
+          }
+          EOF
 
-  <div class="card">
-    <div class="sec-head">
-      <h3 style="color:var(--accent);">Income Transactions</h3>
-      <span class="sec-total" id="incFilteredTotal" style="color:var(--accent);">Rs. 0</span>
-    </div>
-    <details class="filter-menu" id="incDetails">
-      <summary><span>Filter Category: <strong id="incFilterLabel">All</strong></span><span>▾</span></summary>
-      <div class="filter-chips" id="incFilterChips"></div>
-    </details>
-    <ul class="txn" id="incTxnList"></ul>
-  </div>
+          cat << 'EOF' > app/build.gradle
+          plugins {
+            id 'com.android.application'
+          }
+          android {
+            namespace "com.hisaabkitab.app"
+            compileSdk 35
+            defaultConfig {
+              applicationId "com.hisaabkitab.app"
+              minSdk 24
+              targetSdk 35
+              versionCode 1
+              versionName "1.0"
+            }
+            buildTypes {
+              release {
+                minifyEnabled false
+              }
+            }
+          }
+          EOF
 
-  <div class="card">
-    <h3>Manage Categories</h3>
-    <div class="catlist" id="catlist"></div>
-    <div class="cat-row">
-      <input type="text" id="newCatName" maxlength="60" placeholder="New category name">
-      <select id="newCatType" style="max-width:120px;">
-        <option value="expense">expense</option>
-        <option value="income">income</option>
-      </select>
-      <button type="button" class="small" style="margin:0;" onclick="addCategory()">+ Add</button>
-    </div>
-  </div>
-</div>
+          cat << 'EOF' > app/src/main/res/values/strings.xml
+          <resources>
+            <string name="app_name">Hisaab Kitab</string>
+          </resources>
+          EOF
 
-<div class="modal-backdrop" id="confirmModal">
-  <div class="modal-box">
-    <div class="modal-title" id="confirmTitle">Confirm Action</div>
-    <p class="modal-msg" id="confirmMsg"></p>
-    <div class="modal-actions">
-      <button type="button" class="btn-safe" id="confirmCancelBtn" onclick="closeConfirmModal()">Keep / Cancel</button>
-      <button type="button" class="btn-danger" id="confirmOkBtn">Delete</button>
-    </div>
-  </div>
-</div>
+          cat << 'EOF' > app/src/main/res/layout/activity_main.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <WebView xmlns:android="http://schemas.android.com/apk/res/android"
+              android:id="@+id/webview"
+              android:layout_width="match_parent"
+              android:layout_height="match_parent" />
+          EOF
 
-<div class="modal-backdrop" id="editModal">
-  <div class="modal-box">
-    <div class="modal-title">Edit Transaction</div>
-    <input type="hidden" id="editTxnId">
-    <label>Type</label>
-    <select id="editType" onchange="populateEditCategorySelect()">
-      <option value="expense">expense</option>
-      <option value="income">income</option>
-    </select>
-    <label>Amount (Rs.)</label>
-    <input type="number" id="editAmount" inputmode="decimal">
-    <label>Category</label>
-    <select id="editCategoryId"></select>
-    <label>Date</label>
-    <input type="date" id="editCreatedAt">
-    <label>Note (optional)</label>
-    <input type="text" id="editNote">
-    <div class="modal-actions">
-      <button type="button" class="btn-safe" onclick="closeEditModal()">Cancel</button>
-      <button type="button" class="btn-safe" style="background:var(--accent);" onclick="saveEditTxn()">Update Entry</button>
-    </div>
-  </div>
-</div>
+          cat << 'EOF' > app/src/main/AndroidManifest.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+            <uses-permission android:name="android.permission.INTERNET" />
+            <application
+                android:label="@string/app_name"
+                android:usesCleartextTraffic="true"
+                android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar">
+              <activity
+                  android:name=".MainActivity"
+                  android:exported="true">
+                <intent-filter>
+                  <action android:name="android.intent.action.MAIN" />
+                  <category android:name="android.intent.category.LAUNCHER" />
+                </intent-filter>
+              </activity>
+            </application>
+          </manifest>
+          EOF
 
-<!-- Firebase SDK (compat build, loaded as plain scripts — no bundler needed) -->
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+          cat << 'EOF' > app/src/main/java/com/hisaabkitab/app/MainActivity.java
+          package com.hisaabkitab.app;
 
-<script>
-// ---- Firebase setup ----
-const firebaseConfig = {
-  apiKey: "AIzaSyDht6HOPCIqJ1ly8-dTBIXs_DDT0ruOiOg",
-  authDomain: "safety-for-everything.firebaseapp.com",
-  projectId: "safety-for-everything",
-  storageBucket: "safety-for-everything.firebasestorage.app",
-  messagingSenderId: "314137490924",
-  appId: "1:314137490924:web:aa6d658cd11b7ca7927cc9"
-};
-firebase.initializeApp(firebaseConfig);
-const auth = firebase.auth();
-const db = firebase.firestore();
+          import android.app.Activity;
+          import android.os.Bundle;
+          import android.os.Message;
+          import android.view.ViewGroup;
+          import android.webkit.WebChromeClient;
+          import android.webkit.WebSettings;
+          import android.webkit.WebView;
+          import android.webkit.WebViewClient;
+          import android.widget.FrameLayout;
 
-let currentUser = null;
-let unsubCats = null;
-let unsubTxns = null;
+          public class MainActivity extends Activity {
+            private WebView mainWebView;
+            private WebView popupWebView;
 
-let state = { categories: [], txns: [] };
-let activeFilter = { expense: 'ALL', income: 'ALL' };
+            @Override
+            protected void onCreate(Bundle savedInstanceState) {
+              super.onCreate(savedInstanceState);
+              setContentView(R.layout.activity_main);
+              mainWebView = findViewById(R.id.webview);
+              configureWebView(mainWebView);
 
-auth.getRedirectResult().catch(err => {
-  alert('Sign-in failed: ' + err.message);
-});
+              mainWebView.setWebChromeClient(new WebChromeClient() {
+                @Override
+                public boolean onCreateWindow(WebView view, boolean isDialog, boolean isUserGesture, Message resultMsg) {
+                  popupWebView = new WebView(MainActivity.this);
+                  configureWebView(popupWebView);
+                  popupWebView.setLayoutParams(new FrameLayout.LayoutParams(
+                      ViewGroup.LayoutParams.MATCH_PARENT,
+                      ViewGroup.LayoutParams.MATCH_PARENT
+                  ));
+                  popupWebView.setWebViewClient(new WebViewClient());
+                  popupWebView.setWebChromeClient(new WebChromeClient() {
+                    @Override
+                    public void onCloseWindow(WebView window) {
+                      removePopupWebView();
+                    }
+                  });
 
-function signIn(){
-  const provider = new firebase.auth.GoogleAuthProvider();
-  auth.signInWithRedirect(provider);
-}
+                  FrameLayout root = (FrameLayout) mainWebView.getParent();
+                  root.addView(popupWebView);
 
-function signOutUser(){
-  auth.signOut();
-}
+                  WebView.WebViewTransport transport = (WebView.WebViewTransport) resultMsg.obj;
+                  transport.setWebView(popupWebView);
+                  resultMsg.sendToTarget();
+                  return true;
+                }
 
-auth.onAuthStateChanged(user => {
-  currentUser = user;
-  if (unsubCats) { unsubCats(); unsubCats = null; }
-  if (unsubTxns) { unsubTxns(); unsubTxns = null; }
+                @Override
+                public void onCloseWindow(WebView window) {
+                  removePopupWebView();
+                }
+              });
 
-  if (user) {
-    document.getElementById('signinScreen').style.display = 'none';
-    document.getElementById('appScreen').style.display = 'block';
-    document.getElementById('userName').textContent = user.displayName || user.email || 'Signed in';
-    document.getElementById('userAvatar').src = user.photoURL || '';
-    attachListeners(user.uid);
-  } else {
-    document.getElementById('appScreen').style.display = 'none';
-    document.getElementById('signinScreen').style.display = 'block';
-  }
-});
+              mainWebView.loadUrl("https://gill-projects.github.io/Budget/");
+            }
 
-function userCatsRef(uid){ return db.collection('users').doc(uid).collection('categories'); }
-function userTxnsRef(uid){ return db.collection('users').doc(uid).collection('transactions'); }
+            private void configureWebView(WebView webView) {
+              WebSettings settings = webView.getSettings();
+              settings.setJavaScriptEnabled(true);
+              settings.setDomStorageEnabled(true);
+              settings.setJavaScriptCanOpenWindowsAutomatically(true);
+              settings.setSupportMultipleWindows(true);
+              webView.setWebViewClient(new WebViewClient());
+            }
 
-function attachListeners(uid){
-  setSyncStatus('Loading...');
+            private void removePopupWebView() {
+              if (popupWebView != null) {
+                ViewGroup parent = (ViewGroup) popupWebView.getParent();
+                if (parent != null) {
+                  parent.removeView(popupWebView);
+                }
+                popupWebView.destroy();
+                popupWebView = null;
+              }
+            }
 
-  unsubCats = userCatsRef(uid).onSnapshot(async snap => {
-    state.categories = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    if (state.categories.length === 0) {
-      // Seed default categories on first-ever sign-in
-      const defaults = [
-        { name: 'Salary', type: 'income' },
-        { name: 'Food', type: 'expense' },
-        { name: 'Bills', type: 'expense' },
-        { name: 'Other', type: 'expense' }
-      ];
-      const batch = db.batch();
-      defaults.forEach(c => batch.set(userCatsRef(uid).doc(), c));
-      await batch.commit().catch(e => console.error(e));
-      return; // next snapshot will carry the seeded categories
-    }
-    renderCategories();
-    renderAll();
-  }, err => { console.error(err); setSyncStatus('Sync error'); });
+            @Override
+            public void onBackPressed() {
+              if (popupWebView != null) {
+                removePopupWebView();
+              } else if (mainWebView != null && mainWebView.canGoBack()) {
+                mainWebView.goBack();
+              } else {
+                super.onBackPressed();
+              }
+            }
+          }
+          EOF
 
-  unsubTxns = userTxnsRef(uid).orderBy('createdAt', 'desc').onSnapshot(snap => {
-    state.txns = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    renderAll();
-    setSyncStatus('Synced');
-  }, err => { console.error(err); setSyncStatus('Sync error'); });
-}
+          cat << 'EOF' > gradle/wrapper/gradle-wrapper.properties
+          distributionBase=GRADLE_USER_HOME
+          distributionPath=wrapper/dists
+          distributionUrl=https\://services.gradle.org/distributions/gradle-8.0-bin.zip
+          zipStoreBase=GRADLE_USER_HOME
+          zipStorePath=wrapper/dists
+          EOF
 
-function setSyncStatus(text){
-  document.getElementById('syncStatus').textContent = text;
-}
+          curl -sSL https://raw.githubusercontent.com/gradle/gradle/v8.0.0/gradlew -o gradlew
+          curl -sSL https://raw.githubusercontent.com/gradle/gradle/v8.0.0/gradle/wrapper/gradle-wrapper.jar -o gradle/wrapper/gradle-wrapper.jar
+          chmod +x gradlew
 
-function fmt(n){
-  return 'Rs. ' + Number(n).toLocaleString('en-PK', { maximumFractionDigits: 2 });
-}
+      - name: Build Debug APK
+        run: ./gradlew assembleDebug --no-daemon
 
-function getCategoryById(id){
-  return state.categories.find(c => c.id === id);
-}
-
-function populateCategorySelect(){
-  const selectedType = document.getElementById('type').value;
-  const sel = document.getElementById('categoryId');
-  const matching = state.categories.filter(c => c.type === selectedType);
-  sel.innerHTML = matching.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
-}
-
-function setFilter(type, catId){
-  activeFilter[type] = catId;
-  renderAll();
-}
-
-function renderFilterMenu(type){
-  const cats = state.categories.filter(c => c.type === type);
-  const current = activeFilter[type];
-  const labelEl = document.getElementById(type === 'expense' ? 'expFilterLabel' : 'incFilterLabel');
-  const chipsEl = document.getElementById(type === 'expense' ? 'expFilterChips' : 'incFilterChips');
-  const activeClass = type === 'expense' ? 'active-exp' : 'active-inc';
-  const currentCat = getCategoryById(current);
-  labelEl.textContent = current === 'ALL' ? 'All' : (currentCat ? currentCat.name : 'All');
-  let html = `<button type="button" class="chip ${current === 'ALL' ? activeClass : ''}" onclick="setFilter('${type}','ALL')">All</button>`;
-  html += cats.map(c =>
-    `<button type="button" class="chip ${current === c.id ? activeClass : ''}" onclick="setFilter('${type}','${c.id}')">${c.name}</button>`
-  ).join('');
-  chipsEl.innerHTML = html;
-}
-
-function renderCategories(){
-  populateCategorySelect();
-  renderFilterMenu('expense');
-  renderFilterMenu('income');
-  const list = document.getElementById('catlist');
-  list.innerHTML = state.categories.map(c =>
-    `<span class="cat-tag">${c.name} (${c.type}) <button type="button" onclick="removeCategory('${c.id}')">✕</button></span>`
-  ).join('');
-}
-
-async function addCategory(){
-  const inp = document.getElementById('newCatName');
-  const typeEl = document.getElementById('newCatType');
-  const name = inp.value.trim();
-  const type = typeEl.value;
-  if (!name || name.length > 60) return;
-  inp.value = '';
-  setSyncStatus('Saving...');
-  await userCatsRef(currentUser.uid).add({ name, type }).catch(e => alert('Could not save: ' + e.message));
-}
-
-function removeCategory(id){
-  const cat = getCategoryById(id);
-  if (!cat) return;
-  const linked = state.txns.filter(t => t.categoryId === id);
-  const msg = linked.length > 0
-    ? `Deleting "${cat.name}" will also permanently remove ${linked.length} linked transaction(s).`
-    : `Are you sure you want to delete category "${cat.name}"?`;
-
-  openConfirmModal('Delete Category?', msg, 'Delete Category', async () => {
-    setSyncStatus('Saving...');
-    const batch = db.batch();
-    batch.delete(userCatsRef(currentUser.uid).doc(id));
-    linked.forEach(t => batch.delete(userTxnsRef(currentUser.uid).doc(t.id)));
-    await batch.commit().catch(e => alert('Could not delete: ' + e.message));
-    if (activeFilter[cat.type] === id) activeFilter[cat.type] = 'ALL';
-  });
-}
-
-async function addTxn(){
-  const type = document.getElementById('type').value;
-  const amount = parseFloat(document.getElementById('amount').value);
-  const categoryId = document.getElementById('categoryId').value;
-  const createdAt = document.getElementById('createdAt').value || new Date().toISOString().slice(0, 10);
-  const note = document.getElementById('note').value.trim();
-  if (!amount || amount <= 0 || !categoryId) {
-    alert('Please enter a valid amount (> 0) and select a category.');
-    return;
-  }
-  document.getElementById('amount').value = '';
-  document.getElementById('note').value = '';
-  setSyncStatus('Saving...');
-  await userTxnsRef(currentUser.uid).add({ amount, type, categoryId, createdAt, note })
-    .catch(e => alert('Could not save: ' + e.message));
-}
-
-function openEditModal(id){
-  const txn = state.txns.find(t => t.id === id);
-  if (!txn) return;
-  document.getElementById('editTxnId').value = txn.id;
-  document.getElementById('editType').value = txn.type;
-  populateEditCategorySelect(txn.categoryId);
-  document.getElementById('editAmount').value = txn.amount;
-  document.getElementById('editCreatedAt').value = txn.createdAt;
-  document.getElementById('editNote').value = txn.note || '';
-  document.getElementById('editModal').classList.add('open');
-}
-
-function populateEditCategorySelect(selectedCatId){
-  const t = document.getElementById('editType').value;
-  const sel = document.getElementById('editCategoryId');
-  const matching = state.categories.filter(c => c.type === t);
-  sel.innerHTML = matching.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
-  if (selectedCatId && matching.some(c => c.id === selectedCatId)) sel.value = selectedCatId;
-}
-
-function closeEditModal(){
-  document.getElementById('editModal').classList.remove('open');
-}
-
-async function saveEditTxn(){
-  const id = document.getElementById('editTxnId').value;
-  const type = document.getElementById('editType').value;
-  const amount = parseFloat(document.getElementById('editAmount').value);
-  const categoryId = document.getElementById('editCategoryId').value;
-  const createdAt = document.getElementById('editCreatedAt').value || new Date().toISOString().slice(0, 10);
-  const note = document.getElementById('editNote').value.trim();
-  if (!amount || amount <= 0 || !categoryId) {
-    alert('Please enter a valid amount (> 0) and select a category.');
-    return;
-  }
-  closeEditModal();
-  setSyncStatus('Saving...');
-  await userTxnsRef(currentUser.uid).doc(id).update({ amount, type, categoryId, createdAt, note })
-    .catch(e => alert('Could not save: ' + e.message));
-}
-
-function deleteTxn(id){
-  const txn = state.txns.find(t => t.id === id);
-  if (!txn) return;
-  const cat = getCategoryById(txn.categoryId);
-  const label = cat ? cat.name : txn.categoryId;
-  openConfirmModal('Delete Transaction?', `Remove "${label}" (${fmt(txn.amount)}) from your list?`, 'Delete Entry', async () => {
-    setSyncStatus('Saving...');
-    await userTxnsRef(currentUser.uid).doc(id).delete().catch(e => alert('Could not delete: ' + e.message));
-  });
-}
-
-function openConfirmModal(title, msg, okText, onConfirm){
-  document.getElementById('confirmTitle').textContent = title;
-  document.getElementById('confirmMsg').textContent = msg;
-  const okBtn = document.getElementById('confirmOkBtn');
-  okBtn.textContent = okText;
-  okBtn.onclick = () => { closeConfirmModal(); onConfirm(); };
-  document.getElementById('confirmModal').classList.add('open');
-}
-
-function closeConfirmModal(){
-  document.getElementById('confirmModal').classList.remove('open');
-}
-
-function renderSectionList(type){
-  const listEl = document.getElementById(type === 'expense' ? 'expTxnList' : 'incTxnList');
-  const totalEl = document.getElementById(type === 'expense' ? 'expFilteredTotal' : 'incFilteredTotal');
-  const filterCat = activeFilter[type];
-  let items = state.txns.filter(t => t.type === type);
-  if (filterCat !== 'ALL') items = items.filter(t => t.categoryId === filterCat);
-  const sectionSum = items.reduce((sum, t) => sum + t.amount, 0);
-  totalEl.textContent = fmt(sectionSum);
-  if (items.length === 0) {
-    listEl.innerHTML = `<div class="empty">No ${type} entries found for this filter.</div>`;
-    return;
-  }
-  listEl.innerHTML = items.map(t => {
-    const cat = getCategoryById(t.categoryId);
-    const catLabel = cat ? cat.name : t.categoryId;
-    return `
-      <li>
-        <div>
-          <div>${catLabel}${t.note ? ' — ' + t.note : ''}</div>
-          <div class="meta">${t.createdAt}</div>
-        </div>
-        <div style="display:flex;align-items:center;gap:2px;">
-          <span class="amt ${t.type === 'income' ? 'inc' : 'exp'}">${t.type === 'income' ? '+' : '−'}${fmt(t.amount)}</span>
-          <button type="button" class="icon-btn" title="Edit" onclick="openEditModal('${t.id}')">✏️</button>
-          <button type="button" class="icon-btn" title="Delete" onclick="deleteTxn('${t.id}')">🗑</button>
-        </div>
-      </li>`;
-  }).join('');
-}
-
-function renderAll(){
-  let income = 0, expense = 0;
-  state.txns.forEach(t => { if (t.type === 'income') income += t.amount; else expense += t.amount; });
-  const balance = income - expense;
-  const balEl = document.getElementById('balance');
-  balEl.textContent = fmt(balance);
-  balEl.className = 'amt ' + (balance < 0 ? 'neg' : 'pos');
-  document.getElementById('totalIncome').textContent = fmt(income);
-  document.getElementById('totalExpense').textContent = fmt(expense);
-  renderFilterMenu('expense');
-  renderFilterMenu('income');
-  renderSectionList('expense');
-  renderSectionList('income');
-}
-
-document.getElementById('createdAt').valueAsDate = new Date();
-</script>
-</body>
-</html>
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: hisaab-kitab-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
