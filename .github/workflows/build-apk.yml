@@ -36,9 +36,7 @@ jobs:
 
       - name: Create minimal Android WebView project
         run: |
-          mkdir -p app/src/main/java/com/hisaabkitab/app app/src/main/res/layout app/src/main/res/values app/src/main/assets gradle/wrapper
-
-          cp index.html app/src/main/assets/index.html
+          mkdir -p app/src/main/java/com/hisaabkitab/app app/src/main/res/layout app/src/main/res/values gradle/wrapper
 
           echo "sdk.dir=$PWD/android-sdk" > local.properties
 
@@ -126,6 +124,7 @@ jobs:
 
           import android.app.Activity;
           import android.os.Bundle;
+          import android.webkit.WebChromeClient;
           import android.webkit.WebSettings;
           import android.webkit.WebView;
           import android.webkit.WebViewClient;
@@ -139,8 +138,10 @@ jobs:
               WebSettings settings = webView.getSettings();
               settings.setJavaScriptEnabled(true);
               settings.setDomStorageEnabled(true);
+              settings.setSupportMultipleWindows(true);
               webView.setWebViewClient(new WebViewClient());
-              webView.loadUrl("file:///android_asset/index.html");
+              webView.setWebChromeClient(new WebChromeClient());
+              webView.loadUrl("https://gill-projects.github.io/Budget/");
             }
           }
           EOF
