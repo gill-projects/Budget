@@ -4,6 +4,16 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Hisaab Kitab</title>
+<script>
+(function(){
+  try {
+    var saved = localStorage.getItem('hisaabTheme');
+    var theme = (saved === 'dark' || saved === 'light') ? saved
+      : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    document.documentElement.setAttribute('data-theme', theme);
+  } catch (e) {}
+})();
+</script>
 <style>
 
 :root{
@@ -13,6 +23,21 @@
   --warn:#a96b16;--radius:20px;--shadow:0 12px 34px rgba(25,55,39,.07);
   color-scheme:light;
 }
+:root[data-theme="dark"]{
+  --bg:#0f1713;--surface:#18221c;--surface-2:#1e2922;--text:#e9f1ec;
+  --muted:#8ea298;--border:#2a362f;--accent:#2fcf87;--accent-hover:#26b473;
+  --accent-soft:#163b2a;--accent2:#e2726b;--danger-soft:#3a1f1d;
+  --warn:#e3a93f;--shadow:0 12px 34px rgba(0,0,0,.45);
+  color-scheme:dark;
+}
+.theme-fab{
+  position:fixed;top:calc(16px + env(safe-area-inset-top,0px));right:16px;z-index:50;
+  width:44px;height:44px;min-height:0;margin:0;border-radius:50%;
+  background:var(--surface);color:var(--text);border:1px solid var(--border);
+  box-shadow:var(--shadow);font-size:1.15rem;display:flex;align-items:center;
+  justify-content:center;padding:0;cursor:pointer
+}
+.theme-fab:hover{background:var(--surface-2);transform:none}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 body{
@@ -65,7 +90,7 @@ input,select{
   background:var(--surface-2);color:var(--text);font:inherit;font-size:.94rem;outline:none;
   transition:border-color .18s,box-shadow .18s,background .18s
 }
-input:focus,select:focus{border-color:#51a77a;box-shadow:0 0 0 3px rgba(38,142,87,.12);background:#fff}
+input:focus,select:focus{border-color:#51a77a;box-shadow:0 0 0 3px rgba(38,142,87,.12);background:var(--surface)}
 .row{display:flex;gap:14px}.row>*{flex:1;min-width:0}
 button{
   margin-top:16px;width:100%;min-height:46px;padding:11px 17px;border:0;border-radius:12px;
@@ -90,7 +115,7 @@ details.filter-menu{background:var(--surface-2);border:1px solid var(--border);b
 details.filter-menu summary{cursor:pointer;font-size:.84rem;font-weight:700;color:var(--text);list-style:none;display:flex;justify-content:space-between;align-items:center}
 details.filter-menu summary::-webkit-details-marker{display:none}
 .filter-chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px;padding-top:11px;border-top:1px solid var(--border)}
-.chip{all:unset;cursor:pointer;padding:7px 12px;border-radius:999px;font-size:.78rem;font-weight:650;background:#fff;border:1px solid var(--border);color:var(--muted)}
+.chip{all:unset;cursor:pointer;padding:7px 12px;border-radius:999px;font-size:.78rem;font-weight:650;background:var(--surface);border:1px solid var(--border);color:var(--muted)}
 .chip.active-inc{background:var(--accent);color:#fff;border-color:var(--accent)}
 .chip.active-exp{background:var(--accent2);color:#fff;border-color:var(--accent2)}
 .sec-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
@@ -122,11 +147,9 @@ ul.txn li:last-child{border-bottom:0;padding-bottom:2px}
 @media(min-width:850px){
   #appScreen{display:grid;grid-template-columns:1fr 1fr;column-gap:20px;align-items:start}
   #appScreen>h1,#appScreen>.sub,#appScreen>.auth-bar,#appScreen>.balance{grid-column:1/-1}
-  #appScreen>.card:nth-of-type(3){grid-column:1/-1}
-  #appScreen>.card:nth-of-type(4){grid-column:1/-1}
-  #appScreen>.card:nth-of-type(5){grid-column:1}
-  #appScreen>.card:nth-of-type(6){grid-column:2}
-  #appScreen>.card:nth-of-type(7){grid-column:1/-1}
+  #appScreen>.full-span{grid-column:1/-1}
+  #appScreen>.col-left{grid-column:1}
+  #appScreen>.col-right{grid-column:2}
 }
 @media(max-width:600px){
   .wrap{padding:23px 14px 48px}
@@ -146,9 +169,38 @@ ul.txn li:last-child{border-bottom:0;padding-bottom:2px}
   #signinScreen .signin-screen{padding:48px 20px}
 }
 
+.budget-toggle{display:flex;align-items:center;gap:8px;margin:14px 0 4px;font-size:.85rem;font-weight:700;color:var(--text);cursor:pointer}
+.budget-toggle input{width:auto;min-height:0}
+.budget-panel{display:none;padding:14px;border:1px dashed var(--border);border-radius:14px;background:var(--surface-2);margin-top:6px}
+.budget-panel.open{display:block}
+.budget-row{display:flex;gap:10px;flex-wrap:wrap}
+.budget-row>div{flex:1;min-width:150px}
+.strict-row{display:flex;align-items:center;gap:8px;margin-top:14px;font-size:.82rem;font-weight:700;color:var(--text)}
+.strict-row input{width:auto;min-height:0}
+.budget-item{padding:13px 0;border-bottom:1px solid #edf1ee}
+.budget-item:last-child{border-bottom:0}
+.budget-item-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:.88rem;font-weight:750}
+.budget-item-sub{font-size:.76rem;color:var(--muted);margin-top:2px}
+.budget-track{height:8px;border-radius:99px;background:#e9efea;margin-top:8px;overflow:hidden}
+.budget-fill{height:100%;border-radius:99px;background:var(--accent);transition:width .25s}
+.budget-fill.warn{background:var(--warn)}
+.budget-fill.danger{background:var(--accent2)}
+.budget-note{font-size:.78rem;margin-top:6px;font-weight:650}
+.budget-note.ok{color:var(--accent)}
+.budget-note.warn{color:var(--warn)}
+.budget-note.danger{color:var(--accent2)}
+
+.about-card h3{margin-bottom:10px}
+.about-lead{color:var(--muted);font-size:.9rem;margin:0 0 14px;line-height:1.6}
+.about-list{margin:0 0 16px;padding-left:18px;color:var(--text);font-size:.88rem}
+.about-list li{margin-bottom:7px}
+.about-meta{display:flex;flex-wrap:wrap;gap:8px;padding-top:12px;border-top:1px solid var(--border);font-size:.78rem;color:var(--muted)}
+.about-pill{padding:5px 10px;border-radius:999px;background:var(--surface-2);border:1px solid var(--border);font-weight:650;color:var(--text)}
 </style>
 </head>
 <body>
+
+<button type="button" class="theme-fab" id="themeToggleBtn" onclick="toggleTheme()" title="Toggle dark / night mode">🌙</button>
 
 <!-- Signed-out screen -->
 <div class="wrap" id="signinScreen" style="display:none;">
@@ -184,7 +236,7 @@ ul.txn li:last-child{border-bottom:0;padding-bottom:2px}
     </div>
   </div>
 
-  <div class="card">
+  <div class="card full-span">
     <h3>Add New Entry</h3>
     <div class="row">
       <div>
@@ -208,7 +260,7 @@ ul.txn li:last-child{border-bottom:0;padding-bottom:2px}
     <button type="button" onclick="addTxn()">Add Entry</button>
   </div>
 
-  <div class="card">
+  <div class="card col-left">
     <div class="sec-head">
       <h3 style="color:var(--accent2);">Expense Transactions</h3>
       <span class="sec-total" id="expFilteredTotal" style="color:var(--accent2);">Rs. 0</span>
@@ -220,7 +272,7 @@ ul.txn li:last-child{border-bottom:0;padding-bottom:2px}
     <ul class="txn" id="expTxnList"></ul>
   </div>
 
-  <div class="card">
+  <div class="card col-right">
     <div class="sec-head">
       <h3 style="color:var(--accent);">Income Transactions</h3>
       <span class="sec-total" id="incFilteredTotal" style="color:var(--accent);">Rs. 0</span>
@@ -232,7 +284,7 @@ ul.txn li:last-child{border-bottom:0;padding-bottom:2px}
     <ul class="txn" id="incTxnList"></ul>
   </div>
 
-  <div class="card">
+  <div class="card full-span">
     <h3>Manage Categories</h3>
     <div class="catlist" id="catlist"></div>
     <div class="cat-row">
@@ -242,6 +294,84 @@ ul.txn li:last-child{border-bottom:0;padding-bottom:2px}
         <option value="income">income</option>
       </select>
       <button type="button" class="small" style="margin:0;" onclick="addCategory()">+ Add</button>
+    </div>
+  </div>
+
+  <div class="card col-left">
+    <h3>Category Budget &amp; Schedule</h3>
+    <label>Choose Category</label>
+    <select id="budgetCatSelect" onchange="loadBudgetFormForCategory(this.value)"></select>
+
+    <label class="budget-toggle">
+      <input type="checkbox" id="budgetHasBudget" onchange="toggleBudgetPanel()">
+      <span>Enable Budget &amp; Schedule for this category</span>
+    </label>
+
+    <div class="budget-panel" id="budgetSettingsPanel">
+      <div class="budget-row">
+        <div>
+          <label>Budget Limit (Rs.)</label>
+          <input type="number" id="budgetLimit" min="1" step="any" placeholder="e.g. 10000">
+        </div>
+        <div>
+          <label>Schedule Type</label>
+          <select id="budgetScheduleType" onchange="toggleBudgetScheduleInputs()">
+            <option value="monthly">Monthly</option>
+            <option value="weekly">Weekly (Last 7 Days)</option>
+            <option value="custom_date">Custom Cycle Start Date</option>
+          </select>
+        </div>
+      </div>
+      <div class="budget-row">
+        <div id="budgetMonthlyDayWrap">
+          <label>Monthly Reset Day (1–28)</label>
+          <input type="number" id="budgetCycleDay" min="1" max="28" value="1">
+        </div>
+        <div id="budgetCustomDateWrap" style="display:none;">
+          <label>Cycle Start Date</label>
+          <input type="date" id="budgetCycleStartDate">
+        </div>
+        <div>
+          <label>Warning Threshold (%)</label>
+          <input type="number" id="budgetAlertPercent" min="1" max="100" value="80">
+        </div>
+      </div>
+      <label class="strict-row">
+        <input type="checkbox" id="budgetStrictMode">
+        <span>Strict Mode — confirm before an expense that exceeds the budget</span>
+      </label>
+
+      <label class="strict-row" style="margin-top:10px;">
+        <input type="checkbox" id="budgetIncludeLedger" checked>
+        <span>Also include this category in Total Balance &amp; the main Expense Transactions list</span>
+      </label>
+      <div class="budget-item-sub" style="margin:2px 0 0 24px;">
+        ⚠️ Your choice: leave this checked and the category behaves like before, just with a budget on top. Uncheck it and this category's entries will show only in "Budget Status" below — they won't be counted in Total Balance, Total Expense, or the main Expense Transactions list.
+      </div>
+    </div>
+
+    <button type="button" onclick="saveBudgetSettings()">Save Budget Settings</button>
+  </div>
+
+  <div class="card col-right">
+    <h3>Budget Status</h3>
+    <div id="budgetStatusList"></div>
+  </div>
+
+  <div class="card full-span about-card">
+    <h3>About Hisaab Kitab</h3>
+    <p class="about-lead">
+      <strong>Hisaab Kitab</strong> is a simple personal ledger and category budget tracker built to keep your income, expenses, and records organized in one place.
+    </p>
+    <ul class="about-list">
+      <li><strong>Flexible Ledger &amp; Categories:</strong> Track ongoing income and expense entries by date and note, filter by category, and manage custom categories anytime.</li>
+      <li><strong>Optional Category Budgets &amp; Schedules:</strong> Keep categories open for long-term records, or enable monthly, weekly, or custom-date budget cycles with warning alerts, strict mode, and optional exclusion from the main ledger.</li>
+      <li><strong>Account Sync &amp; Themes:</strong> Sign in with your account for cloud sync and switch comfortably between light and dark modes.</li>
+    </ul>
+    <div class="about-meta">
+      <span class="about-pill">App: Hisaab Kitab</span>
+      <span class="about-pill">Build: Testing</span>
+      <span class="about-pill">Created by: Muhammad Bilal</span>
     </div>
   </div>
 </div>
@@ -276,7 +406,7 @@ ul.txn li:last-child{border-bottom:0;padding-bottom:2px}
     <input type="text" id="editNote">
     <div class="modal-actions">
       <button type="button" class="btn-safe" onclick="closeEditModal()">Cancel</button>
-      <button type="button" class="btn-safe" style="background:var(--accent);" onclick="saveEditTxn()">Update Entry</button>
+      <button type="button" class="btn-safe" style="background:var(--accent);color:#fff;" onclick="saveEditTxn()">Update Entry</button>
     </div>
   </div>
 </div>
@@ -303,6 +433,20 @@ const db = firebase.firestore();
 let currentUser = null;
 let unsubCats = null;
 let unsubTxns = null;
+
+// ---- Dark / night mode ----
+function applyThemeIcon(){
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  document.getElementById('themeToggleBtn').textContent = isDark ? '☀️' : '🌙';
+}
+function toggleTheme(){
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  const next = isDark ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  try { localStorage.setItem('hisaabTheme', next); } catch (e) {}
+  applyThemeIcon();
+}
+applyThemeIcon();
 
 let state = { categories: [], txns: [] };
 let activeFilter = { expense: 'ALL', income: 'ALL' };
@@ -360,6 +504,7 @@ function attachListeners(uid){
     }
     renderCategories();
     renderAll();
+    setSyncStatus('Synced');
   }, err => { console.error(err); setSyncStatus('Sync error'); });
 
   unsubTxns = userTxnsRef(uid).orderBy('createdAt', 'desc').onSnapshot(snap => {
@@ -381,11 +526,206 @@ function getCategoryById(id){
   return state.categories.find(c => c.id === id);
 }
 
+// A category only leaves the main ledger when it HAS a budget schedule
+// AND the person explicitly unchecked "include in ledger" for it.
+function isExcludedFromLedger(cat){
+  return !!(cat && cat.hasBudget && cat.includeInLedger === false);
+}
+
+// ---- Local-date helpers (date-only strings like "2026-12-13" parse as UTC
+// if you hand them to `new Date()` directly, which shifts the date by a day
+// in some timezones. These keep everything on the device's own local day.) ----
+function parseLocalDate(dateStr){
+  if (!dateStr || typeof dateStr !== 'string') return new Date();
+  const parts = dateStr.split('-').map(Number);
+  if (parts.length !== 3 || parts.some(isNaN)) return new Date();
+  return new Date(parts[0], parts[1] - 1, parts[2]);
+}
+function formatLocalDate(date){
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+function todayLocalStr(){
+  return formatLocalDate(new Date());
+}
+
+// ---- Category budget & schedule ----
+function getCycleStartDate(category, referenceDate = new Date()){
+  const now = new Date(referenceDate);
+  const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+  if (category.scheduleType === 'weekly') {
+    startOfDay.setDate(startOfDay.getDate() - 6);
+    return startOfDay;
+  }
+
+  if (category.scheduleType === 'custom_date' && category.cycleStartDate) {
+    const firstAnchor = parseLocalDate(category.cycleStartDate);
+    const anchorDay = firstAnchor.getDate();
+
+    let year = now.getFullYear();
+    let month = now.getMonth();
+    const lastDayThisMonth = new Date(year, month + 1, 0).getDate();
+    let candidate = new Date(year, month, Math.min(anchorDay, lastDayThisMonth));
+
+    if (candidate > startOfDay) {
+      month -= 1;
+      if (month < 0) { month = 11; year -= 1; }
+      const lastDayPrevMonth = new Date(year, month + 1, 0).getDate();
+      candidate = new Date(year, month, Math.min(anchorDay, lastDayPrevMonth));
+    }
+    // Never show a cycle starting before the date the budget was actually set up
+    return candidate < firstAnchor ? firstAnchor : candidate;
+  }
+
+  // Default: monthly, resetting on cycleStartDay
+  const anchorDay = Math.min(Math.max(Number(category.cycleStartDay || 1), 1), 28);
+  let year = now.getFullYear();
+  let month = now.getMonth();
+  if (now.getDate() < anchorDay) {
+    month -= 1;
+    if (month < 0) { month = 11; year -= 1; }
+  }
+  return new Date(year, month, anchorDay);
+}
+
+function getCategoryCycleSpent(category){
+  if (!category.hasBudget) {
+    return state.txns
+      .filter(t => t.categoryId === category.id && t.type === 'expense')
+      .reduce((sum, t) => sum + Number(t.amount || 0), 0);
+  }
+  const cycleStart = getCycleStartDate(category);
+  return state.txns
+    .filter(t => {
+      if (t.categoryId !== category.id || t.type !== 'expense') return false;
+      return parseLocalDate(t.createdAt) >= cycleStart;
+    })
+    .reduce((sum, t) => sum + Number(t.amount || 0), 0);
+}
+
+function populateBudgetCatSelect(){
+  const sel = document.getElementById('budgetCatSelect');
+  const prev = sel.value;
+  const matching = state.categories.filter(c => c.type === 'expense');
+  sel.innerHTML = matching.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+  const toSelect = matching.some(c => c.id === prev) ? prev : (matching[0] ? matching[0].id : '');
+  sel.value = toSelect;
+  loadBudgetFormForCategory(toSelect);
+}
+
+function loadBudgetFormForCategory(id){
+  const cat = getCategoryById(id);
+  const hasBudgetEl = document.getElementById('budgetHasBudget');
+  if (!cat) {
+    hasBudgetEl.checked = false;
+    toggleBudgetPanel();
+    return;
+  }
+  hasBudgetEl.checked = !!cat.hasBudget;
+  document.getElementById('budgetLimit').value = cat.budgetLimit || '';
+  document.getElementById('budgetScheduleType').value = (cat.scheduleType && cat.scheduleType !== 'none') ? cat.scheduleType : 'monthly';
+  document.getElementById('budgetCycleDay').value = cat.cycleStartDay || 1;
+  document.getElementById('budgetCycleStartDate').value = cat.cycleStartDate || '';
+  document.getElementById('budgetAlertPercent').value = cat.alertPercent || 80;
+  document.getElementById('budgetStrictMode').checked = !!cat.strictMode;
+  document.getElementById('budgetIncludeLedger').checked = cat.includeInLedger !== false;
+  toggleBudgetPanel();
+  toggleBudgetScheduleInputs();
+}
+
+function toggleBudgetPanel(){
+  const enabled = document.getElementById('budgetHasBudget').checked;
+  document.getElementById('budgetSettingsPanel').classList.toggle('open', enabled);
+}
+
+function toggleBudgetScheduleInputs(){
+  const type = document.getElementById('budgetScheduleType').value;
+  document.getElementById('budgetMonthlyDayWrap').style.display = type === 'monthly' ? 'block' : 'none';
+  document.getElementById('budgetCustomDateWrap').style.display = type === 'custom_date' ? 'block' : 'none';
+}
+
+async function saveBudgetSettings(){
+  const id = document.getElementById('budgetCatSelect').value;
+  const cat = getCategoryById(id);
+  if (!cat) { alert('Please choose a category first.'); return; }
+
+  const hasBudget = document.getElementById('budgetHasBudget').checked;
+  const budgetLimit = hasBudget ? Number(document.getElementById('budgetLimit').value || 0) : 0;
+  const scheduleType = hasBudget ? document.getElementById('budgetScheduleType').value : 'none';
+  const cycleStartDay = Number(document.getElementById('budgetCycleDay').value || 1);
+  const cycleStartDate = document.getElementById('budgetCycleStartDate').value || null;
+  const alertPercent = Number(document.getElementById('budgetAlertPercent').value || 80);
+  const strictMode = hasBudget ? document.getElementById('budgetStrictMode').checked : false;
+  const includeInLedger = hasBudget ? document.getElementById('budgetIncludeLedger').checked : true;
+
+  if (hasBudget && budgetLimit <= 0) {
+    alert('Please enter a valid budget limit greater than 0.');
+    return;
+  }
+  if (hasBudget && scheduleType === 'custom_date' && !cycleStartDate) {
+    alert('Please choose a cycle start date.');
+    return;
+  }
+
+  setSyncStatus('Saving...');
+  await userCatsRef(currentUser.uid).doc(id).update({
+    hasBudget, budgetLimit, scheduleType, cycleStartDay, cycleStartDate, alertPercent, strictMode, includeInLedger
+  }).catch(e => alert('Could not save: ' + e.message));
+}
+
+function renderBudgetStatusList(){
+  const container = document.getElementById('budgetStatusList');
+  const budgeted = state.categories.filter(c => c.type === 'expense' && c.hasBudget && c.budgetLimit);
+
+  if (budgeted.length === 0) {
+    container.innerHTML = '<div class="empty">No categories have a budget set up yet.</div>';
+    return;
+  }
+
+  container.innerHTML = budgeted.map(cat => {
+    const spent = getCategoryCycleSpent(cat);
+    const percent = Math.round((spent / cat.budgetLimit) * 100);
+    const cycleStartStr = formatLocalDate(getCycleStartDate(cat));
+
+    let barClass = '', noteClass = 'ok', note = 'Within budget.';
+    if (percent >= 100) {
+      barClass = 'danger'; noteClass = 'danger'; note = 'Budget limit reached or exceeded!';
+    } else if (percent >= (cat.alertPercent || 80)) {
+      barClass = 'warn'; noteClass = 'warn'; note = `Warning: reached ${cat.alertPercent || 80}% threshold.`;
+    }
+
+    const scheduleLabel = cat.scheduleType === 'weekly' ? 'Weekly'
+      : cat.scheduleType === 'custom_date' ? 'Custom cycle'
+      : 'Monthly';
+
+    return `
+      <div class="budget-item">
+        <div class="budget-item-top">
+          <span>${cat.name}</span>
+          <span>${fmt(spent)} / ${fmt(cat.budgetLimit)}</span>
+        </div>
+        <div class="budget-item-sub">${scheduleLabel} cycle since ${cycleStartStr}</div>
+        <div class="budget-track"><div class="budget-fill ${barClass}" style="width:${Math.min(100, percent)}%"></div></div>
+        <div class="budget-note ${noteClass}">${note}</div>
+      </div>`;
+  }).join('');
+}
+
 function populateCategorySelect(){
   const selectedType = document.getElementById('type').value;
   const sel = document.getElementById('categoryId');
   const matching = state.categories.filter(c => c.type === selectedType);
-  sel.innerHTML = matching.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+  sel.innerHTML = matching.map(c => {
+    let label = c.name;
+    if (selectedType === 'expense' && c.hasBudget && c.budgetLimit) {
+      const remaining = c.budgetLimit - getCategoryCycleSpent(c);
+      label += ` (${fmt(remaining)} left)`;
+    }
+    return `<option value="${c.id}">${label}</option>`;
+  }).join('');
 }
 
 function setFilter(type, catId){
@@ -394,7 +734,7 @@ function setFilter(type, catId){
 }
 
 function renderFilterMenu(type){
-  const cats = state.categories.filter(c => c.type === type);
+  const cats = state.categories.filter(c => c.type === type && !isExcludedFromLedger(c));
   const current = activeFilter[type];
   const labelEl = document.getElementById(type === 'expense' ? 'expFilterLabel' : 'incFilterLabel');
   const chipsEl = document.getElementById(type === 'expense' ? 'expFilterChips' : 'incFilterChips');
@@ -412,6 +752,7 @@ function renderCategories(){
   populateCategorySelect();
   renderFilterMenu('expense');
   renderFilterMenu('income');
+  populateBudgetCatSelect();
   const list = document.getElementById('catlist');
   list.innerHTML = state.categories.map(c =>
     `<span class="cat-tag">${c.name} (${c.type}) <button type="button" onclick="removeCategory('${c.id}')">✕</button></span>`
@@ -451,12 +792,32 @@ async function addTxn(){
   const type = document.getElementById('type').value;
   const amount = parseFloat(document.getElementById('amount').value);
   const categoryId = document.getElementById('categoryId').value;
-  const createdAt = document.getElementById('createdAt').value || new Date().toISOString().slice(0, 10);
+  const createdAt = document.getElementById('createdAt').value || todayLocalStr();
   const note = document.getElementById('note').value.trim();
   if (!amount || amount <= 0 || !categoryId) {
     alert('Please enter a valid amount (> 0) and select a category.');
     return;
   }
+
+  const cat = getCategoryById(categoryId);
+  if (type === 'expense' && cat && cat.hasBudget && cat.budgetLimit) {
+    const projected = getCategoryCycleSpent(cat) + amount;
+    if (projected > cat.budgetLimit && cat.strictMode) {
+      const percent = Math.round((projected / cat.budgetLimit) * 100);
+      openConfirmModal(
+        'Budget Limit Exceeded',
+        `Adding ${fmt(amount)} will take "${cat.name}" to ${fmt(projected)} / ${fmt(cat.budgetLimit)} (${percent}%). Add this expense anyway?`,
+        'Add Anyway',
+        () => commitAddTxn(type, amount, categoryId, createdAt, note)
+      );
+      return;
+    }
+  }
+
+  await commitAddTxn(type, amount, categoryId, createdAt, note);
+}
+
+async function commitAddTxn(type, amount, categoryId, createdAt, note){
   document.getElementById('amount').value = '';
   document.getElementById('note').value = '';
   setSyncStatus('Saving...');
@@ -493,7 +854,7 @@ async function saveEditTxn(){
   const type = document.getElementById('editType').value;
   const amount = parseFloat(document.getElementById('editAmount').value);
   const categoryId = document.getElementById('editCategoryId').value;
-  const createdAt = document.getElementById('editCreatedAt').value || new Date().toISOString().slice(0, 10);
+  const createdAt = document.getElementById('editCreatedAt').value || todayLocalStr();
   const note = document.getElementById('editNote').value.trim();
   if (!amount || amount <= 0 || !categoryId) {
     alert('Please enter a valid amount (> 0) and select a category.');
@@ -533,7 +894,7 @@ function renderSectionList(type){
   const listEl = document.getElementById(type === 'expense' ? 'expTxnList' : 'incTxnList');
   const totalEl = document.getElementById(type === 'expense' ? 'expFilteredTotal' : 'incFilteredTotal');
   const filterCat = activeFilter[type];
-  let items = state.txns.filter(t => t.type === type);
+  let items = state.txns.filter(t => t.type === type && !isExcludedFromLedger(getCategoryById(t.categoryId)));
   if (filterCat !== 'ALL') items = items.filter(t => t.categoryId === filterCat);
   const sectionSum = items.reduce((sum, t) => sum + t.amount, 0);
   totalEl.textContent = fmt(sectionSum);
@@ -561,7 +922,10 @@ function renderSectionList(type){
 
 function renderAll(){
   let income = 0, expense = 0;
-  state.txns.forEach(t => { if (t.type === 'income') income += t.amount; else expense += t.amount; });
+  state.txns.forEach(t => {
+    if (isExcludedFromLedger(getCategoryById(t.categoryId))) return;
+    if (t.type === 'income') income += t.amount; else expense += t.amount;
+  });
   const balance = income - expense;
   const balEl = document.getElementById('balance');
   balEl.textContent = fmt(balance);
@@ -572,9 +936,10 @@ function renderAll(){
   renderFilterMenu('income');
   renderSectionList('expense');
   renderSectionList('income');
+  renderBudgetStatusList();
 }
 
-document.getElementById('createdAt').valueAsDate = new Date();
+document.getElementById('createdAt').value = todayLocalStr();
 </script>
 </body>
 </html>
