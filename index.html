@@ -62,17 +62,22 @@ h1{font-size:clamp(1.55rem,3vw,2.15rem);letter-spacing:-.045em;margin:0;font-wei
 }
 .auth-bar{
   display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;
-  background:rgba(255,255,255,.86);backdrop-filter:blur(12px);
+  background:var(--surface);backdrop-filter:blur(12px);
   border:1px solid var(--border);border-radius:16px;padding:12px 16px;margin-bottom:20px;
   box-shadow:0 5px 18px rgba(25,55,39,.04)
 }
 .user-info{display:flex;align-items:center;gap:10px;font-size:.9rem;font-weight:650}
 .user-info img{width:36px;height:36px;border-radius:50%;object-fit:cover;background:var(--surface-2);border:2px solid var(--border)}
 .avatar-fallback{width:36px;height:36px;flex:0 0 36px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--accent-soft);color:var(--accent);border:2px solid var(--border);font-size:.82rem;font-weight:800}
-.filter-tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--border)}
-.filter-tools input{min-width:0;min-height:40px;padding:8px 10px;font-size:.82rem}
+.filter-tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid var(--border)}
+.filter-tools input,.filter-tools select{min-height:38px;padding:7px 11px;font-size:.82rem;flex:1;min-width:130px}
+.tool-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+details.cat-collapse{background:var(--surface-2);border:1px solid var(--border);border-radius:14px;padding:12px 14px}
+details.cat-collapse summary{cursor:pointer;font-size:.9rem;font-weight:750;color:var(--text);list-style:none;display:flex;justify-content:space-between;align-items:center}
+details.cat-collapse summary::-webkit-details-marker{display:none}
+.cat-collapse-body{margin-top:14px;padding-top:12px;border-top:1px solid var(--border)}
 .export-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
-@media(max-width:600px){.filter-tools{grid-template-columns:1fr}.export-actions{width:100%}.export-actions button{flex:1}.auth-bar>div:last-child{flex-wrap:wrap;justify-content:flex-end}}
+@media(max-width:600px){.filter-tools{flex-direction:column}.filter-tools input,.filter-tools select{width:100%;min-width:0}.export-actions{width:100%}.export-actions button{flex:1}.auth-bar>div:last-child{flex-wrap:wrap;justify-content:flex-end}}
 .sync-status{font-size:.8rem;color:var(--muted);display:inline-flex;align-items:center;gap:7px}
 .sync-status:before{content:"";width:7px;height:7px;border-radius:50%;background:#2eaa70;display:inline-block}
 .balance{
@@ -148,7 +153,7 @@ ul.txn li:last-child{border-bottom:0;padding-bottom:2px}
 .signin-screen h1{font-size:clamp(2rem,5vw,2.8rem);letter-spacing:-.05em}
 .signin-screen p{color:var(--muted);max-width:440px;margin:12px auto 26px;font-size:1rem}
 #signinScreen{min-height:100vh;display:flex;align-items:center;justify-content:center}
-#signinScreen .signin-screen{width:min(100%,620px);background:rgba(255,255,255,.9);border:1px solid var(--border);border-radius:28px;box-shadow:var(--shadow);padding:64px 30px}
+#signinScreen .signin-screen{width:min(100%,620px);background:var(--surface);border:1px solid var(--border);border-radius:28px;box-shadow:var(--shadow);padding:64px 30px}
 @media(min-width:850px){
   #appScreen{display:grid;grid-template-columns:1fr 1fr;column-gap:20px;align-items:start}
   #appScreen>h1,#appScreen>.sub,#appScreen>.auth-bar,#appScreen>.balance{grid-column:1/-1}
@@ -205,7 +210,7 @@ ul.txn li:last-child{border-bottom:0;padding-bottom:2px}
 </head>
 <body>
 
-<button type="button" class="theme-fab" id="themeToggleBtn" onclick="toggleTheme()" title="Toggle dark / night mode">🌙</button>
+<button type="button" class="theme-fab" id="themeToggleBtn" onclick="toggleTheme()" title="Toggle dark or light theme" aria-label="Toggle dark or light theme">🌙</button>
 
 <!-- Signed-out screen -->
 <div class="wrap" id="signinScreen" style="display:none;">
@@ -223,14 +228,12 @@ ul.txn li:last-child{border-bottom:0;padding-bottom:2px}
 
   <div class="auth-bar">
     <div class="user-info">
-      <img id="userAvatar" src="" alt="">
+      <img id="userAvatar" src="" alt="User profile photo" onerror="this.style.display='none'">
       <span id="userName"></span>
     </div>
     <div class="export-actions">
-      <span class="sync-status" id="syncStatus">Synced</span>
-      <button type="button" class="small" onclick="exportBackupJSON()" title="Download a complete JSON backup">Backup JSON</button>
-      <button type="button" class="small" onclick="exportTransactionsCSV()" title="Download transactions as a CSV spreadsheet">Export CSV</button>
-      <button type="button" class="small danger" onclick="signOutUser()">Sign Out</button>
+      <span class="sync-status" id="syncStatus" role="status" aria-live="polite">Synced</span>
+      <button type="button" class="small danger" onclick="signOutUser()" aria-label="Sign out of your account">Sign Out</button>
     </div>
   </div>
 
@@ -292,15 +295,31 @@ ul.txn li:last-child{border-bottom:0;padding-bottom:2px}
   </div>
 
   <div class="card full-span">
-    <h3>Manage Categories</h3>
-    <div class="catlist" id="catlist"></div>
-    <div class="cat-row">
-      <input type="text" id="newCatName" maxlength="60" placeholder="New category name">
-      <select id="newCatType" style="max-width:120px;">
-        <option value="expense">expense</option>
-        <option value="income">income</option>
-      </select>
-      <button type="button" class="small" style="margin:0;" onclick="addCategory()">+ Add</button>
+    <details class="cat-collapse" id="catCollapseMenu">
+      <summary>
+        <span>Manage Categories (<strong id="catCountLabel">0</strong>)</span>
+        <span aria-hidden="true">▾</span>
+      </summary>
+      <div class="cat-collapse-body">
+        <div class="catlist" id="catlist" aria-label="Your categories"></div>
+        <div class="cat-row">
+          <input type="text" id="newCatName" maxlength="60" placeholder="New category name" aria-label="New category name">
+          <select id="newCatType" style="max-width:120px;" aria-label="New category type">
+            <option value="expense">expense</option>
+            <option value="income">income</option>
+          </select>
+          <button type="button" class="small" style="margin:0;" onclick="addCategory()" aria-label="Add new category">+ Add</button>
+        </div>
+      </div>
+    </details>
+  </div>
+
+  <div class="card full-span">
+    <h3>Data Backup &amp; Export</h3>
+    <p class="about-lead">Download a copy of your categories and transactions, or export your ledger as a spreadsheet.</p>
+    <div class="tool-actions">
+      <button type="button" class="small" onclick="exportBackupJSON()" aria-label="Download complete JSON backup">Backup JSON</button>
+      <button type="button" class="small" onclick="exportTransactionsCSV()" aria-label="Export transactions as CSV spreadsheet">Export CSV</button>
     </div>
   </div>
 
@@ -444,7 +463,11 @@ let unsubTxns = null;
 // ---- Dark / night mode ----
 function applyThemeIcon(){
   const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-  document.getElementById('themeToggleBtn').textContent = isDark ? '☀️' : '🌙';
+  const button = document.getElementById('themeToggleBtn');
+  if (!button) return;
+  button.textContent = isDark ? '☀️' : '🌙';
+  button.setAttribute('aria-label', 'Switch to ' + (isDark ? 'light' : 'dark') + ' theme');
+  button.title = 'Switch to ' + (isDark ? 'light' : 'dark') + ' theme';
 }
 function toggleTheme(){
   const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
@@ -778,9 +801,9 @@ function renderFilterMenu(type){
   const activeClass = type === 'expense' ? 'active-exp' : 'active-inc';
   const currentCat = getCategoryById(current);
   labelEl.textContent = current === 'ALL' ? 'All' : (currentCat ? currentCat.name : 'All');
-  let html = `<button type="button" class="chip ${current === 'ALL' ? activeClass : ''}" onclick="setFilter('${type}','ALL')">All</button>`;
+  let html = `<button type="button" class="chip ${current === 'ALL' ? activeClass : ''}" aria-label="Show all ${type} transactions" aria-pressed="${current === 'ALL'}" onclick="setFilter('${type}','ALL')">All</button>`;
   html += cats.map(c =>
-    `<button type="button" class="chip ${current === c.id ? activeClass : ''}" onclick="setFilter('${type}','${c.id}')">${c.name}</button>`
+    `<button type="button" class="chip ${current === c.id ? activeClass : ''}" aria-label="Filter ${type} transactions by ${escapeHTML(c.name)}" aria-pressed="${current === c.id}" onclick="setFilter('${type}','${escapeHTML(c.id)}')">${escapeHTML(c.name)}</button>`
   ).join('');
   chipsEl.innerHTML = html;
 }
@@ -791,8 +814,10 @@ function renderCategories(){
   renderFilterMenu('income');
   populateBudgetCatSelect();
   const list = document.getElementById('catlist');
+  const countLabel = document.getElementById('catCountLabel');
+  if (countLabel) countLabel.textContent = String(state.categories.length);
   list.innerHTML = state.categories.map(c =>
-    `<span class="cat-tag">${c.name} (${c.type}) <button type="button" onclick="removeCategory('${c.id}')">✕</button></span>`
+    `<span class="cat-tag">${escapeHTML(c.name)} (${escapeHTML(c.type)}) <button type="button" aria-label="Delete category ${escapeHTML(c.name)}" title="Delete category ${escapeHTML(c.name)}" onclick="removeCategory('${escapeHTML(c.id)}')">✕</button></span>`
   ).join('');
 }
 
@@ -991,6 +1016,8 @@ function renderSectionList(type){
     const cat = getCategoryById(t.categoryId);
     const catLabel = escapeHTML(cat ? cat.name : t.categoryId);
     const note = t.note ? ' — ' + escapeHTML(t.note) : '';
+    const itemDesc = `${catLabel}${t.note ? ' ' + t.note : ''} ${fmt(t.amount)} ${t.createdAt || ''}`.trim();
+    const safeItemDesc = escapeHTML(itemDesc.replace(/&amp;/g, '&'));
     const safeId = escapeHTML(t.id);
     return `
       <li>
@@ -1000,8 +1027,8 @@ function renderSectionList(type){
         </div>
         <div style="display:flex;align-items:center;gap:2px;">
           <span class="amt ${t.type === 'income' ? 'inc' : 'exp'}">${t.type === 'income' ? '+' : '−'}${fmt(t.amount)}</span>
-          <button type="button" class="icon-btn" title="Edit" aria-label="Edit transaction" onclick="openEditModal('${safeId}')">✏️</button>
-          <button type="button" class="icon-btn" title="Delete" aria-label="Delete transaction" onclick="deleteTxn('${safeId}')">🗑</button>
+          <button type="button" class="icon-btn" title="Edit" aria-label="Edit ${safeItemDesc}" onclick="openEditModal('${safeId}')">✏️</button>
+          <button type="button" class="icon-btn" title="Delete" aria-label="Delete ${safeItemDesc}" onclick="deleteTxn('${safeId}')">🗑</button>
         </div>
       </li>`;
   }).join('');
