@@ -208,6 +208,19 @@ ul.txn li:last-child{border-bottom:0;padding-bottom:2px}
 .about-list li{margin-bottom:7px}
 .about-meta{display:flex;flex-wrap:wrap;gap:8px;padding-top:12px;border-top:1px solid var(--border);font-size:.78rem;color:var(--muted)}
 .about-pill{padding:5px 10px;border-radius:999px;background:var(--surface-2);border:1px solid var(--border);font-weight:650;color:var(--text)}
+
+/* About & Privacy information modal */
+.info-actions{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px}
+.info-actions button{margin:0;width:auto;min-height:42px;padding:10px 16px;font-size:.86rem}
+.lang-switch{display:flex;gap:8px;margin-bottom:14px}
+.lang-switch button{margin:0;width:auto;min-height:36px;padding:7px 14px;font-size:.82rem}
+.lang-switch button.inactive-lang{background:var(--surface-2);color:var(--text);border:1px solid var(--border);box-shadow:none}
+.doc-body{font-size:.88rem;line-height:1.65;color:var(--text)}
+.doc-body ul{margin:8px 0 14px;padding-inline-start:20px}
+.doc-body li{margin-bottom:8px}
+.doc-rtl{direction:rtl;text-align:right}
+.doc-ltr{direction:ltr;text-align:left}
+
 </style>
 </head>
 <body>
@@ -386,20 +399,22 @@ ul.txn li:last-child{border-bottom:0;padding-bottom:2px}
     <div id="budgetStatusList"></div>
   </div>
 
-  <div class="card full-span about-card">
-    <h3>About Hisaab Kitab</h3>
-    <p class="about-lead">
-      <strong>Hisaab Kitab</strong> is a simple personal ledger and category budget tracker built to keep your income, expenses, and records organized in one place.
-    </p>
-    <ul class="about-list">
-      <li><strong>Flexible Ledger &amp; Categories:</strong> Track ongoing income and expense entries by date and note, filter by category, and manage custom categories anytime.</li>
-      <li><strong>Optional Category Budgets &amp; Schedules:</strong> Keep categories open for long-term records, or enable monthly, weekly, or custom-date budget cycles with warning alerts, strict mode, and optional exclusion from the main ledger.</li>
-      <li><strong>Account Sync &amp; Themes:</strong> Sign in with your account for cloud sync and switch comfortably between light and dark modes.</li>
-    </ul>
-    <div class="about-meta">
-      <span class="about-pill">App: Hisaab Kitab</span>
-      <span class="about-pill">Build: Testing</span>
-      <span class="about-pill">Created by: Muhammad Bilal</span>
+  <div class="info-actions full-span">
+    <button type="button" onclick="openInfoModal('about')" aria-label="Open About Hisaab Kitab guide">About</button>
+    <button type="button" onclick="openInfoModal('privacy')" aria-label="Open Privacy Policy">Privacy Policy</button>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="infoModal" role="dialog" aria-modal="true" aria-labelledby="infoModalTitle">
+  <div class="modal-box" style="max-width:620px;">
+    <div class="modal-title" id="infoModalTitle">About Hisaab Kitab</div>
+    <div class="lang-switch">
+      <button type="button" id="langBtnEn" onclick="setInfoLang('en')" aria-label="Switch guide to English">English</button>
+      <button type="button" id="langBtnUr" class="inactive-lang" onclick="setInfoLang('ur')" aria-label="Switch guide to Urdu">اردو</button>
+    </div>
+    <div class="doc-body" id="infoModalBody"></div>
+    <div class="modal-actions">
+      <button type="button" class="btn-safe" onclick="closeInfoModal()" aria-label="Close modal">Close</button>
     </div>
   </div>
 </div>
@@ -1106,6 +1121,106 @@ function renderAll(){
 }
 
 document.getElementById('createdAt').value = todayLocalStr();
+
+let currentInfoTab = 'about';
+let currentInfoLang = 'en';
+
+const HISAAB_DOCS = {
+  about: {
+    en: {
+      title: 'About Hisaab Kitab',
+      dir: 'doc-ltr',
+      html: `
+        <p><strong>Hisaab Kitab</strong> is a personal income, expense, and category budget ledger designed to keep your financial entries organized and synced in the cloud.</p>
+        <ul>
+          <li><strong>Adding, Editing &amp; Deleting Entries:</strong> Under <em>Add New Entry</em>, pick <em>expense</em> or <em>income</em>, enter the amount, category, date, and optional note, then tap <em>Add Entry</em>. Use ✏️ to edit or 🗑 to remove any transaction.</li>
+          <li><strong>Categories, Dropdown Filter, Search &amp; Month Filter:</strong> Open <em>Manage Categories</em> to add or delete categories (deleting a category also removes transactions linked to that category). In the Expense or Income filter menu, select a category from the dropdown, search notes/categories, or filter by month so entries stay separate and easy to find.</li>
+          <li><strong>Category Budgets, Schedules &amp; Strict Mode:</strong> Under <em>Category Budget &amp; Schedule</em>, enable monthly, weekly, or custom start-date cycles for an expense category, set a warning threshold percentage, and enable <em>Strict Mode</em> to confirm before adding an expense that exceeds the budget. You can also choose whether that category stays in Total Balance and the main ledger list or appears only under <em>Budget Status</em>.</li>
+          <li><strong>Backup Export, Theme &amp; TalkBack:</strong> Download a full JSON backup or CSV report under <em>Data Backup &amp; Export</em>, switch between light and dark themes using the top-right button, and navigate using descriptive accessibility labels for screen readers / TalkBack.</li>
+        </ul>
+        <p><strong>Contact:</strong> Urduadab666@gmail.com</p>`
+    },
+    ur: {
+      title: 'Hisaab Kitab کے بارے میں (About)',
+      dir: 'doc-rtl',
+      html: `
+        <p><strong>Hisaab Kitab</strong> ایک ذاتی آمدن، خرچ اور کیٹگری بجٹ ٹریکر ہے جو آپ کے مالی ریکارڈ کو ایک جگہ منظم رکھتا ہے اور کلاؤڈ پر سنک کرتا ہے۔</p>
+        <ul>
+          <li><strong>انٹری شامل کرنا، ایڈٹ اور ڈیلیٹ کرنا:</strong> <em>Add New Entry</em> میں قسم (<em>expense</em> یا <em>income</em>)، رقم، کیٹگری، تاریخ اور اختیاری نوٹ درج کر کے <em>Add Entry</em> دبائیں۔ کسی بھی انٹری کے ساتھ ✏️ سے ترمیم اور 🗑 سے حذف کیا جا سکتا ہے۔</li>
+          <li><strong>کیٹگریز، ڈراپ ڈاؤن فلٹر، سرچ اور مہینہ فلٹر:</strong> <em>Manage Categories</em> کے مینیو سے نئی کیٹگری بنائیں یا پرانی کیٹگری ڈیلیٹ کریں (کیٹگری ڈیلیٹ کرنے سے اس سے جڑی ٹرانزیکشنز بھی ہٹ جاتی ہیں)۔ Expense یا Income کے فلٹر مینیو میں ڈراپ ڈاؤن سے کیٹگری چنیں، نوٹ/کیٹگری سرچ کریں یا مہینے کے حساب سے فلٹر کریں تاکہ کھاتے آپس میں گڈ مڈ نہ ہوں۔</li>
+          <li><strong>کیٹگری بجٹ، سکیجول اور اسٹرکٹ موڈ:</strong> <em>Category Budget &amp; Schedule</em> سے خرچ کی کیٹگری کے لیے ماہانہ، ہفتہ وار یا مخصوص تاریخ سے شروع ہونے والا بجٹ سائیکل، وارننگ فیصد، اور <em>Strict Mode</em> سیٹ کریں۔ Strict Mode آن ہو تو حد سے بڑھنے والے خرچ پر کنفرمیشن مانگی جاتی ہے۔ آپ یہ بھی طے کر سکتے ہیں کہ وہ کیٹگری مین بیلنس اور مین لسٹ میں شامل رہے یا صرف <em>Budget Status</em> میں نظر آئے۔</li>
+          <li><strong>بیک اپ ایکسپورٹ، تھیم اور TalkBack:</strong> <em>Data Backup &amp; Export</em> سے مکمل JSON بیک اپ یا CSV شیٹ ڈاؤن لوڈ کریں، اوپر دائیں بٹن سے ڈارک/لائٹ تھیم بدلیں، اور TalkBack / اسکرین ریڈر کے لیے واضح لیبلز سے آسانی سے نیویگیٹ کریں۔</li>
+        </ul>
+        <p><strong>رابطہ:</strong> Urduadab666@gmail.com</p>`
+    }
+  },
+  privacy: {
+    en: {
+      title: 'Privacy Policy',
+      dir: 'doc-ltr',
+      html: `
+        <p>Your privacy matters. This policy explains how <strong>Hisaab Kitab</strong> handles your account and financial records.</p>
+        <ul>
+          <li><strong>Google Sign-In &amp; Account:</strong> Google Sign-In authenticates your account and links your ledger to your signed-in profile (such as display name, email address, user ID, and profile photo).</li>
+          <li><strong>Firebase Firestore Cloud Storage:</strong> Your categories, transactions, notes, and category budget/schedule settings are stored in <strong>Google Firebase Firestore</strong> under your user account so your records remain synced and available.</li>
+          <li><strong>Data Security &amp; Local Storage:</strong> Data is transmitted over secure connections and scoped to your authenticated account. Your theme choice (<em>hisaabTheme</em>) is stored locally on your device/browser.</li>
+          <li><strong>JSON &amp; CSV Backup Files:</strong> When you use <em>Backup JSON</em> or <em>Export CSV</em>, the file is downloaded directly to your own device for you to keep locally. You maintain full control over where those downloaded files are kept or shared.</li>
+          <li><strong>Your Control:</strong> You can edit or delete categories and transactions inside the app and sign out at any time.</li>
+        </ul>
+        <p><strong>Privacy Contact:</strong> Urduadab666@gmail.com</p>`
+    },
+    ur: {
+      title: 'پرائیویسی پالیسی (Privacy Policy)',
+      dir: 'doc-rtl',
+      html: `
+        <p>آپ کی پرائیویسی اہم ہے۔ یہ پالیسی واضح کرتی ہے کہ <strong>Hisaab Kitab</strong> آپ کے اکاؤنٹ اور مالی ریکارڈ کو کس طرح ہینڈل کرتی ہے۔</p>
+        <ul>
+          <li><strong>گوگل سائن ان اور اکاؤنٹ:</strong> گوگل سائن ان کے ذریعے آپ کے اکاؤنٹ کی تصدیق ہوتی ہے اور آپ کا کھاتہ آپ کے سائن ان پروفائل (جیسے نام، ای میل، یوزر ID اور پروفائل تصویر) سے منسلک رہتا ہے۔</li>
+          <li><strong>Firebase Firestore کلاؤڈ اسٹوریج:</strong> آپ کی کیٹگریز، ٹرانزیکشنز، نوٹس، اور بجٹ/سکیجول سیٹنگز <strong>Google Firebase Firestore</strong> میں آپ کے اکاؤنٹ کے تحت محفوظ کی جاتی ہیں تاکہ آپ کا ڈیٹا منظم اور سنک رہے۔</li>
+          <li><strong>ڈیٹا سیکیورٹی اور لوکل اسٹوریج:</strong> ڈیٹا محفوظ کنکشن کے ذریعے منتقل ہوتا ہے اور آپ کے سائن ان اکاؤنٹ تک محدود رہتا ہے۔ تھیم کی سیٹنگ (<em>hisaabTheme</em>) آپ کے ڈیوائس/براؤزر کے لوکل اسٹوریج میں رہتی ہے۔</li>
+          <li><strong>JSON اور CSV بیک اپ فائلیں:</strong> جب آپ <em>Backup JSON</em> یا <em>Export CSV</em> دباتے ہیں تو فائل براہِ راست آپ کے اپنے ڈیوائس پر ڈاؤن لوڈ ہوتی ہے اور آپ کے اپنے پاس محفوظ رہتی ہے۔ ڈاؤن لوڈ شدہ فائلوں کو کہاں رکھنا یا شیئر کرنا ہے، اس کا مکمل اختیار آپ کے پاس ہوتا ہے۔</li>
+          <li><strong>ڈیٹا کنٹرول:</strong> آپ ایپ کے اندر سے اپنی کیٹگریز اور ٹرانزیکشنز میں ترمیم یا انہیں ڈیلیٹ کر سکتے ہیں اور کسی بھی وقت Sign Out کر سکتے ہیں۔</li>
+        </ul>
+        <p><strong>رابطہ ای میل:</strong> Urduadab666@gmail.com</p>`
+    }
+  }
+};
+
+function renderInfoModal(){
+  const doc = HISAAB_DOCS[currentInfoTab][currentInfoLang];
+  const titleEl = document.getElementById('infoModalTitle');
+  const bodyEl = document.getElementById('infoModalBody');
+  const btnEn = document.getElementById('langBtnEn');
+  const btnUr = document.getElementById('langBtnUr');
+
+  titleEl.textContent = doc.title;
+  bodyEl.className = 'doc-body ' + doc.dir;
+  bodyEl.innerHTML = doc.html;
+
+  if (currentInfoLang === 'ur') {
+    btnUr.classList.remove('inactive-lang');
+    btnEn.classList.add('inactive-lang');
+  } else {
+    btnEn.classList.remove('inactive-lang');
+    btnUr.classList.add('inactive-lang');
+  }
+}
+
+function openInfoModal(tab){
+  currentInfoTab = tab === 'privacy' ? 'privacy' : 'about';
+  renderInfoModal();
+  document.getElementById('infoModal').classList.add('open');
+}
+
+function setInfoLang(lang){
+  currentInfoLang = lang === 'ur' ? 'ur' : 'en';
+  renderInfoModal();
+}
+
+function closeInfoModal(){
+  document.getElementById('infoModal').classList.remove('open');
+}
+
 </script>
 </body>
 </html>
