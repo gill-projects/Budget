@@ -221,6 +221,14 @@ ul.txn li:last-child{border-bottom:0;padding-bottom:2px}
 .doc-rtl{direction:rtl;text-align:right}
 .doc-ltr{direction:ltr;text-align:left}
 
+
+/* Quick amount shortcuts and filter reset controls */
+.quick-amounts{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}
+.quick-amt-btn{all:unset;cursor:pointer;padding:5px 11px;border-radius:999px;background:var(--surface-2);border:1px solid var(--border);color:var(--text);font-size:.78rem;font-weight:700}
+.quick-amt-btn:hover{background:var(--accent-soft);border-color:var(--accent)}
+.filter-clear-btn{margin:0!important;width:auto!important;min-height:36px!important;padding:6px 12px!important;font-size:.8rem!important;background:var(--surface-2)!important;color:var(--text)!important;border:1px solid var(--border)!important;box-shadow:none!important}
+.filter-clear-btn:hover{background:var(--accent-soft)!important}
+
 </style>
 </head>
 <body>
@@ -273,7 +281,13 @@ ul.txn li:last-child{border-bottom:0;padding-bottom:2px}
       </div>
       <div>
         <label>Amount (Rs.)</label>
-        <input type="number" id="amount" placeholder="0" inputmode="decimal">
+        <input type="number" id="amount" min="0.01" step="0.01" placeholder="0" inputmode="decimal">
+        <div class="quick-amounts" id="quickAmountBtns" aria-label="Quick amount buttons">
+          <button type="button" class="quick-amt-btn" onclick="setQuickAmount(100)" aria-label="Add 100 rupees to amount">+100</button>
+          <button type="button" class="quick-amt-btn" onclick="setQuickAmount(500)" aria-label="Add 500 rupees to amount">+500</button>
+          <button type="button" class="quick-amt-btn" onclick="setQuickAmount(1000)" aria-label="Add 1000 rupees to amount">+1,000</button>
+          <button type="button" class="quick-amt-btn" onclick="setQuickAmount(5000)" aria-label="Add 5000 rupees to amount">+5,000</button>
+        </div>
       </div>
     </div>
     <label>Category</label>
@@ -293,6 +307,9 @@ ul.txn li:last-child{border-bottom:0;padding-bottom:2px}
     <details class="filter-menu" id="expDetails">
       <summary aria-label="Toggle expense category and search filter menu"><span>Filter &amp; Search: <strong id="expFilterLabel">All</strong></span><span aria-hidden="true">▾</span></summary>
       <div class="filter-chips" id="expFilterChips"></div>
+      <div style="margin-top:10px;">
+        <button type="button" class="filter-clear-btn" onclick="clearSectionFilters('expense')" aria-label="Clear all expense filters">Clear Filters</button>
+      </div>
     </details>
     <ul class="txn" id="expTxnList"></ul>
   </div>
@@ -305,6 +322,9 @@ ul.txn li:last-child{border-bottom:0;padding-bottom:2px}
     <details class="filter-menu" id="incDetails">
       <summary aria-label="Toggle income category and search filter menu"><span>Filter &amp; Search: <strong id="incFilterLabel">All</strong></span><span aria-hidden="true">▾</span></summary>
       <div class="filter-chips" id="incFilterChips"></div>
+      <div style="margin-top:10px;">
+        <button type="button" class="filter-clear-btn" onclick="clearSectionFilters('income')" aria-label="Clear all income filters">Clear Filters</button>
+      </div>
     </details>
     <ul class="txn" id="incTxnList"></ul>
   </div>
@@ -335,6 +355,10 @@ ul.txn li:last-child{border-bottom:0;padding-bottom:2px}
     <div class="tool-actions">
       <button type="button" class="small" onclick="exportBackupJSON()" aria-label="Download complete JSON backup">Backup JSON</button>
       <button type="button" class="small" onclick="exportTransactionsCSV()" aria-label="Export transactions as CSV spreadsheet">Export CSV</button>
+    </div>
+    <div class="tool-actions" style="margin-top:10px;">
+      <input type="file" id="restoreJsonInput" accept="application/json,.json" style="display:none;" onchange="handleRestoreJSONFile(event)">
+      <button type="button" class="small" style="background:var(--surface-2);color:var(--text);border:1px solid var(--border);" onclick="triggerRestoreJSON()" aria-label="Restore data from a JSON backup file">Restore JSON Backup</button>
     </div>
   </div>
 
@@ -440,7 +464,7 @@ ul.txn li:last-child{border-bottom:0;padding-bottom:2px}
       <option value="income">income</option>
     </select>
     <label>Amount (Rs.)</label>
-    <input type="number" id="editAmount" inputmode="decimal">
+    <input type="number" id="editAmount" min="0.01" step="0.01" inputmode="decimal">
     <label>Category</label>
     <select id="editCategoryId"></select>
     <label>Date</label>
@@ -687,7 +711,7 @@ function populateBudgetCatSelect(){
   const sel = document.getElementById('budgetCatSelect');
   const prev = sel.value;
   const matching = state.categories.filter(c => c.type === 'expense');
-  sel.innerHTML = matching.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+  sel.innerHTML = matching.map(c => `<option value="${escapeHTML(c.id)}">${escapeHTML(c.name)}</option>`).join('');
   const toSelect = matching.some(c => c.id === prev) ? prev : (matching[0] ? matching[0].id : '');
   sel.value = toSelect;
   loadBudgetFormForCategory(toSelect);
@@ -738,12 +762,27 @@ async function saveBudgetSettings(){
   const strictMode = hasBudget ? document.getElementById('budgetStrictMode').checked : false;
   const includeInLedger = hasBudget ? document.getElementById('budgetIncludeLedger').checked : true;
 
-  if (hasBudget && budgetLimit <= 0) {
+  if (hasBudget && (!Number.isFinite(budgetLimit) || budgetLimit <= 0)) {
     alert('Please enter a valid budget limit greater than 0.');
     return;
   }
-  if (hasBudget && scheduleType === 'custom_date' && !cycleStartDate) {
-    alert('Please choose a cycle start date.');
+  if (hasBudget && !['monthly', 'weekly', 'custom_date'].includes(scheduleType)) {
+    alert('Please choose a valid budget schedule.');
+    return;
+  }
+  if (hasBudget && (!Number.isFinite(alertPercent) || alertPercent < 1 || alertPercent > 100)) {
+    alert('The warning threshold must be between 1 and 100 percent.');
+    return;
+  }
+  if (hasBudget && scheduleType === 'monthly' &&
+      (!Number.isInteger(cycleStartDay) || cycleStartDay < 1 || cycleStartDay > 28)) {
+    alert('The monthly cycle day must be between 1 and 28.');
+    return;
+  }
+  if (hasBudget && scheduleType === 'custom_date' &&
+      (!cycleStartDate || !/^\d{4}-\d{2}-\d{2}$/.test(cycleStartDate) ||
+       formatLocalDate(parseLocalDate(cycleStartDate)) !== cycleStartDate)) {
+    alert('Please choose a valid custom cycle start date.');
     return;
   }
 
@@ -781,7 +820,7 @@ function renderBudgetStatusList(){
     return `
       <div class="budget-item">
         <div class="budget-item-top">
-          <span>${cat.name}</span>
+          <span>${escapeHTML(cat.name)}</span>
           <span>${fmt(spent)} / ${fmt(cat.budgetLimit)}</span>
         </div>
         <div class="budget-item-sub">${scheduleLabel} cycle since ${cycleStartStr}</div>
@@ -801,7 +840,7 @@ function populateCategorySelect(){
       const remaining = c.budgetLimit - getCategoryCycleSpent(c);
       label += ` (${fmt(remaining)} left)`;
     }
-    return `<option value="${c.id}">${label}</option>`;
+    return `<option value="${escapeHTML(c.id)}">${escapeHTML(label)}</option>`;
   }).join('');
 }
 
@@ -871,27 +910,49 @@ function removeCategory(id){
     : `Are you sure you want to delete category "${cat.name}"?`;
 
   openConfirmModal('Delete Category?', msg, 'Delete Category', async () => {
+    if (!currentUser) {
+      alert('Please sign in again before deleting this category.');
+      return;
+    }
+    const uid = currentUser.uid;
     setSyncStatus('Saving...');
-    const batch = db.batch();
-    batch.delete(userCatsRef(currentUser.uid).doc(id));
-    linked.forEach(t => batch.delete(userTxnsRef(currentUser.uid).doc(t.id)));
-    await batch.commit().catch(e => alert('Could not delete: ' + e.message));
-    if (activeFilter[cat.type] === id) activeFilter[cat.type] = 'ALL';
+    try {
+      // Keep each Firestore batch below its 500-write limit. Delete the
+      // category only after its linked transactions have been removed.
+      for (let i = 0; i < linked.length; i += 400) {
+        const batch = db.batch();
+        linked.slice(i, i + 400).forEach(t => {
+          batch.delete(userTxnsRef(uid).doc(t.id));
+        });
+        await batch.commit();
+      }
+      await userCatsRef(uid).doc(id).delete();
+      if (activeFilter[cat.type] === id) activeFilter[cat.type] = 'ALL';
+      setSyncStatus('Synced');
+    } catch (e) {
+      console.error('Category deletion failed:', e);
+      setSyncStatus('Delete error');
+      alert('The category could not be fully deleted. If it had many linked transactions, some earlier batches may already have been removed. Check the category and its transactions before retrying. Details: ' + e.message);
+    }
   });
 }
 
 async function addTxn(){
   const type = document.getElementById('type').value;
-  const amount = parseFloat(document.getElementById('amount').value);
+  const amount = Number(document.getElementById('amount').value);
   const categoryId = document.getElementById('categoryId').value;
   const createdAt = document.getElementById('createdAt').value || todayLocalStr();
   const note = document.getElementById('note').value.trim();
-  if (!amount || amount <= 0 || !categoryId) {
-    alert('Please enter a valid amount (> 0) and select a category.');
+  const cat = getCategoryById(categoryId);
+  if (!Number.isFinite(amount) || amount <= 0 || !cat || cat.type !== type) {
+    alert('Please enter a valid amount greater than 0 and select a matching category.');
+    return;
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(createdAt) || formatLocalDate(parseLocalDate(createdAt)) !== createdAt) {
+    alert('Please select a valid date for this entry.');
     return;
   }
 
-  const cat = getCategoryById(categoryId);
   if (type === 'expense' && cat && cat.hasBudget && cat.budgetLimit) {
     const projected = getCategoryCycleSpent(cat) + amount;
     if (projected > cat.budgetLimit && cat.strictMode) {
@@ -933,7 +994,7 @@ function populateEditCategorySelect(selectedCatId){
   const t = document.getElementById('editType').value;
   const sel = document.getElementById('editCategoryId');
   const matching = state.categories.filter(c => c.type === t);
-  sel.innerHTML = matching.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+  sel.innerHTML = matching.map(c => `<option value="${escapeHTML(c.id)}">${escapeHTML(c.name)}</option>`).join('');
   if (selectedCatId && matching.some(c => c.id === selectedCatId)) sel.value = selectedCatId;
 }
 
@@ -944,12 +1005,17 @@ function closeEditModal(){
 async function saveEditTxn(){
   const id = document.getElementById('editTxnId').value;
   const type = document.getElementById('editType').value;
-  const amount = parseFloat(document.getElementById('editAmount').value);
+  const amount = Number(document.getElementById('editAmount').value);
   const categoryId = document.getElementById('editCategoryId').value;
   const createdAt = document.getElementById('editCreatedAt').value || todayLocalStr();
   const note = document.getElementById('editNote').value.trim();
-  if (!amount || amount <= 0 || !categoryId) {
-    alert('Please enter a valid amount (> 0) and select a category.');
+  const cat = getCategoryById(categoryId);
+  if (!Number.isFinite(amount) || amount <= 0 || !cat || cat.type !== type) {
+    alert('Please enter a valid amount greater than 0 and select a matching category.');
+    return;
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(createdAt) || formatLocalDate(parseLocalDate(createdAt)) !== createdAt) {
+    alert('Please select a valid date for this entry.');
     return;
   }
   closeEditModal();
@@ -980,6 +1046,212 @@ function openConfirmModal(title, msg, okText, onConfirm){
 
 function closeConfirmModal(){
   document.getElementById('confirmModal').classList.remove('open');
+}
+
+
+// ---- Quick amount shortcuts ----
+function setQuickAmount(addVal){
+  const amtEl = document.getElementById('amount');
+  if (!amtEl) return;
+  const current = Number.parseFloat(amtEl.value) || 0;
+  const increment = Number(addVal);
+  if (!Number.isFinite(increment) || increment <= 0) return;
+  amtEl.value = String(current + increment);
+  amtEl.focus();
+}
+
+// Reset category, search and month filters for one transaction section.
+function clearSectionFilters(type){
+  if (type !== 'expense' && type !== 'income') return;
+  activeFilter[type] = 'ALL';
+  const searchEl = document.getElementById(type + 'SearchInput');
+  const monthEl = document.getElementById(type + 'MonthFilter');
+  if (searchEl) searchEl.value = '';
+  if (monthEl) monthEl.value = '';
+  renderAll();
+}
+
+// ---- Restore a previously exported JSON backup (merge/import; does not erase cloud data) ----
+function triggerRestoreJSON(){
+  const input = document.getElementById('restoreJsonInput');
+  if (!input || !currentUser) {
+    alert('Please sign in before restoring a backup.');
+    return;
+  }
+  input.value = '';
+  input.click();
+}
+
+async function handleRestoreJSONFile(event){
+  const input = event.target;
+  const file = input && input.files && input.files[0];
+  if (!file) return;
+
+  if (!currentUser) {
+    alert('Please sign in before restoring a backup.');
+    input.value = '';
+    return;
+  }
+
+  // Lock the restore to the account that selected the file. If the user
+  // signs out or switches accounts while reviewing the confirmation, abort.
+  const targetUid = currentUser.uid;
+
+  try {
+    if (!/\.json$/i.test(file.name) && file.type !== 'application/json') {
+      alert('Please select a JSON backup file (.json). No data was changed.');
+      return;
+    }
+
+    const fileText = await file.text();
+    let parsed;
+    try {
+      parsed = JSON.parse(fileText);
+    } catch (_) {
+      alert('This JSON file is damaged or has an invalid format. No data was changed. Please select a valid Hisaab Kitab backup.');
+      return;
+    }
+
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) ||
+        !Array.isArray(parsed.categories) || !Array.isArray(parsed.transactions) ||
+        (parsed.app && String(parsed.app).trim().toLowerCase() !== 'hisaab kitab')) {
+      alert('This file is not a valid Hisaab Kitab JSON backup. It must contain the expected categories and transactions lists. No data was changed.');
+      return;
+    }
+
+    const cats = parsed.categories.filter(c =>
+      c && typeof c.name === 'string' && c.name.trim() &&
+      (c.type === 'income' || c.type === 'expense')
+    );
+    const txns = parsed.transactions.filter(t =>
+      t && (t.type === 'income' || t.type === 'expense') &&
+      Number.isFinite(Number(t.amount)) && Number(t.amount) > 0
+    );
+    const skippedCategories = parsed.categories.length - cats.length;
+
+    if (cats.length === 0 && txns.length === 0) {
+      alert('The selected JSON file does not contain any valid categories or transactions. No data was changed.');
+      return;
+    }
+
+    // Only map transactions to a category that is explicitly present in the
+    // backup or already belongs to this same signed-in account. Never silently
+    // assign an unlinked transaction to an arbitrary "first" category.
+    const backupCategoryIds = new Set(cats.map(c => c.id).filter(Boolean));
+    const existingCatIds = new Set(state.categories.map(c => c.id));
+    const importableTransactions = [];
+    let skippedTransactions = parsed.transactions.length - txns.length;
+    txns.forEach(t => {
+      const hasMappedBackupCategory = !!(t.categoryId && backupCategoryIds.has(t.categoryId));
+      const hasExistingAccountCategory = !!(t.categoryId && existingCatIds.has(t.categoryId));
+      if (hasMappedBackupCategory || hasExistingAccountCategory) {
+        importableTransactions.push(t);
+      } else {
+        skippedTransactions++;
+      }
+    });
+
+    if (cats.length === 0 && importableTransactions.length === 0) {
+      alert('No importable data was found. Transactions without a valid matching category cannot be safely restored. No data was changed.');
+      return;
+    }
+
+    const previewMessage =
+      `File: ${file.name}\n\n` +
+      `Ready to import:\n• ${cats.length} valid categor(ies)\n• ${importableTransactions.length} valid transaction(s)\n\n` +
+      `Will be skipped:\n• ${skippedCategories} invalid categor(ies)\n• ${skippedTransactions} transaction(s) with invalid data or no matching category\n\n` +
+      `IMPORTANT: This will ADD the valid backup data to the account that selected this file. It will NOT replace or delete existing records. Importing the same backup more than once can create duplicate entries and categories. Please check the file and account before continuing.`;
+
+    openConfirmModal(
+      'Review Before Restore',
+      previewMessage,
+      'Add Backup Data',
+      async () => {
+        if (!currentUser || currentUser.uid !== targetUid) {
+          alert('Your signed-in account changed while the backup was waiting for confirmation. Nothing was imported. Please select the backup again from the correct account.');
+          return;
+        }
+
+        try {
+          setSyncStatus('Restoring...');
+          const catIdMap = {};
+          const catRefs = [];
+
+          for (const c of cats) {
+            const docRef = userCatsRef(targetUid).doc();
+            const cleanCat = {
+              name: String(c.name).trim().slice(0, 60),
+              type: c.type,
+              hasBudget: !!c.hasBudget,
+              budgetLimit: Math.max(0, Number(c.budgetLimit) || 0),
+              scheduleType: ['monthly','weekly','custom_date'].includes(c.scheduleType) ? c.scheduleType : 'none',
+              cycleStartDay: Math.min(28, Math.max(1, Number(c.cycleStartDay) || 1)),
+              cycleStartDate: typeof c.cycleStartDate === 'string' ? c.cycleStartDate : null,
+              alertPercent: Math.min(100, Math.max(1, Number(c.alertPercent) || 80)),
+              strictMode: !!c.strictMode,
+              includeInLedger: c.includeInLedger !== false
+            };
+            catRefs.push({ ref: docRef, data: cleanCat });
+            if (c.id) catIdMap[c.id] = docRef.id;
+          }
+
+          // Firestore batches are capped below the 500-write limit.
+          for (let i = 0; i < catRefs.length; i += 400) {
+            const batch = db.batch();
+            catRefs.slice(i, i + 400).forEach(item => batch.set(item.ref, item.data));
+            await batch.commit();
+          }
+
+          const txnRefs = [];
+          for (const t of importableTransactions) {
+            const mappedCatId = t.categoryId && catIdMap[t.categoryId]
+              ? catIdMap[t.categoryId]
+              : t.categoryId;
+
+            // Re-check the target account mapping immediately before writing.
+            const belongsToImportedCategory = Object.values(catIdMap).includes(mappedCatId);
+            const belongsToExistingCategory = existingCatIds.has(mappedCatId);
+            if (!mappedCatId || (!belongsToImportedCategory && !belongsToExistingCategory)) {
+              skippedTransactions++;
+              continue;
+            }
+
+            const docRef = userTxnsRef(targetUid).doc();
+            txnRefs.push({
+              ref: docRef,
+              data: {
+                amount: Number(t.amount),
+                type: t.type,
+                categoryId: mappedCatId,
+                createdAt: typeof t.createdAt === 'string' && t.createdAt ? t.createdAt : todayLocalStr(),
+                note: String(t.note || '').slice(0, 200)
+              }
+            });
+          }
+
+          for (let i = 0; i < txnRefs.length; i += 400) {
+            const batch = db.batch();
+            txnRefs.slice(i, i + 400).forEach(item => batch.set(item.ref, item.data));
+            await batch.commit();
+          }
+
+          setSyncStatus('Synced');
+          alert(
+            `Restore completed successfully.\n\nAdded:\n• ${catRefs.length} categor(ies)\n• ${txnRefs.length} transaction(s)\n\nSkipped:\n• ${skippedCategories} invalid categor(ies)\n• ${skippedTransactions} transaction(s) (invalid or without a matching category)\n\nYour previous records were not deleted.`
+          );
+        } catch (restoreErr) {
+          console.error('JSON restore failed:', restoreErr);
+          setSyncStatus('Restore error');
+          alert('Restore could not be completed completely. Some earlier batches may already have been saved if the file was very large. Please check your records before trying again, to avoid duplicate entries. Details: ' + restoreErr.message);
+        }
+      }
+    );
+  } catch (err) {
+    console.error('Could not read JSON backup:', err);
+    alert('Could not read the selected backup file. Please try another valid JSON backup. No data was changed.');
+  } finally {
+    if (input) input.value = '';
+  }
 }
 
 function ensureFilterControls(type){
@@ -1136,7 +1408,8 @@ const HISAAB_DOCS = {
           <li><strong>Adding, Editing &amp; Deleting Entries:</strong> Under <em>Add New Entry</em>, pick <em>expense</em> or <em>income</em>, enter the amount, category, date, and optional note, then tap <em>Add Entry</em>. Use ✏️ to edit or 🗑 to remove any transaction.</li>
           <li><strong>Categories, Dropdown Filter, Search &amp; Month Filter:</strong> Open <em>Manage Categories</em> to add or delete categories (deleting a category also removes transactions linked to that category). In the Expense or Income filter menu, select a category from the dropdown, search notes/categories, or filter by month so entries stay separate and easy to find.</li>
           <li><strong>Category Budgets, Schedules &amp; Strict Mode:</strong> Under <em>Category Budget &amp; Schedule</em>, enable monthly, weekly, or custom start-date cycles for an expense category, set a warning threshold percentage, and enable <em>Strict Mode</em> to confirm before adding an expense that exceeds the budget. You can also choose whether that category stays in Total Balance and the main ledger list or appears only under <em>Budget Status</em>.</li>
-          <li><strong>Backup Export, Theme &amp; TalkBack:</strong> Download a full JSON backup or CSV report under <em>Data Backup &amp; Export</em>, switch between light and dark themes using the top-right button, and navigate using descriptive accessibility labels for screen readers / TalkBack.</li>
+          <li><strong>Backup, Restore, Quick Amounts &amp; Filters:</strong> Download a full JSON backup or CSV report, or use <em>Restore JSON Backup</em> to merge a previous backup into your account. Quick amount buttons add common amounts to the entry field, and <em>Clear Filters</em> resets the category, search and month filters for that section. Before restoring, the app previews valid and skipped items and asks for confirmation. The restore adds data without deleting existing records; importing the same backup more than once can create duplicates. Invalid or damaged JSON files are rejected.</li>
+          <li><strong>Theme &amp; TalkBack:</strong> Switch between light and dark themes using the top-right button, and navigate using descriptive accessibility labels for screen readers / TalkBack.</li>
         </ul>
         <p><strong>Contact:</strong> Urduadab666@gmail.com</p>`
     },
@@ -1149,7 +1422,8 @@ const HISAAB_DOCS = {
           <li><strong>انٹری شامل کرنا، ایڈٹ اور ڈیلیٹ کرنا:</strong> <em>Add New Entry</em> میں قسم (<em>expense</em> یا <em>income</em>)، رقم، کیٹگری، تاریخ اور اختیاری نوٹ درج کر کے <em>Add Entry</em> دبائیں۔ کسی بھی انٹری کے ساتھ ✏️ سے ترمیم اور 🗑 سے حذف کیا جا سکتا ہے۔</li>
           <li><strong>کیٹگریز، ڈراپ ڈاؤن فلٹر، سرچ اور مہینہ فلٹر:</strong> <em>Manage Categories</em> کے مینیو سے نئی کیٹگری بنائیں یا پرانی کیٹگری ڈیلیٹ کریں (کیٹگری ڈیلیٹ کرنے سے اس سے جڑی ٹرانزیکشنز بھی ہٹ جاتی ہیں)۔ Expense یا Income کے فلٹر مینیو میں ڈراپ ڈاؤن سے کیٹگری چنیں، نوٹ/کیٹگری سرچ کریں یا مہینے کے حساب سے فلٹر کریں تاکہ کھاتے آپس میں گڈ مڈ نہ ہوں۔</li>
           <li><strong>کیٹگری بجٹ، سکیجول اور اسٹرکٹ موڈ:</strong> <em>Category Budget &amp; Schedule</em> سے خرچ کی کیٹگری کے لیے ماہانہ، ہفتہ وار یا مخصوص تاریخ سے شروع ہونے والا بجٹ سائیکل، وارننگ فیصد، اور <em>Strict Mode</em> سیٹ کریں۔ Strict Mode آن ہو تو حد سے بڑھنے والے خرچ پر کنفرمیشن مانگی جاتی ہے۔ آپ یہ بھی طے کر سکتے ہیں کہ وہ کیٹگری مین بیلنس اور مین لسٹ میں شامل رہے یا صرف <em>Budget Status</em> میں نظر آئے۔</li>
-          <li><strong>بیک اپ ایکسپورٹ، تھیم اور TalkBack:</strong> <em>Data Backup &amp; Export</em> سے مکمل JSON بیک اپ یا CSV شیٹ ڈاؤن لوڈ کریں، اوپر دائیں بٹن سے ڈارک/لائٹ تھیم بدلیں، اور TalkBack / اسکرین ریڈر کے لیے واضح لیبلز سے آسانی سے نیویگیٹ کریں۔</li>
+          <li><strong>بیک اپ، ریسٹور، فوری رقم اور فلٹرز:</strong> <em>Data Backup &amp; Export</em> سے JSON بیک اپ یا CSV شیٹ ڈاؤن لوڈ کریں، یا <em>Restore JSON Backup</em> سے پرانا بیک اپ اپنے اکاؤنٹ میں شامل کریں۔ فوری رقم کے بٹن رقم والے خانے میں منتخب رقم جمع کرتے ہیں، جبکہ <em>Clear Filters</em> متعلقہ حصے کے کیٹگری، سرچ اور مہینے کے فلٹر صاف کرتا ہے۔ ریسٹور سے پہلے درست اور نظرانداز ہونے والی انٹریز کی تعداد دکھائی جاتی ہے اور تصدیق لی جاتی ہے۔ موجودہ ریکارڈ حذف نہیں ہوتا؛ ایک ہی بیک اپ بار بار شامل کرنے سے ڈپلیکیٹ انٹریز بن سکتی ہیں۔ خراب یا غیر متعلقہ JSON فائل قبول نہیں کی جاتی۔</li>
+          <li><strong>تھیم اور TalkBack:</strong> اوپر دائیں بٹن سے ڈارک/لائٹ تھیم بدلیں، اور TalkBack / اسکرین ریڈر کے لیے واضح لیبلز سے آسانی سے نیویگیٹ کریں۔</li>
         </ul>
         <p><strong>رابطہ:</strong> Urduadab666@gmail.com</p>`
     }
