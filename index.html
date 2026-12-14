@@ -68,6 +68,11 @@ h1{font-size:clamp(1.55rem,3vw,2.15rem);letter-spacing:-.045em;margin:0;font-wei
 }
 .user-info{display:flex;align-items:center;gap:10px;font-size:.9rem;font-weight:650}
 .user-info img{width:36px;height:36px;border-radius:50%;object-fit:cover;background:var(--surface-2);border:2px solid var(--border)}
+.avatar-fallback{width:36px;height:36px;flex:0 0 36px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--accent-soft);color:var(--accent);border:2px solid var(--border);font-size:.82rem;font-weight:800}
+.filter-tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--border)}
+.filter-tools input{min-width:0;min-height:40px;padding:8px 10px;font-size:.82rem}
+.export-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+@media(max-width:600px){.filter-tools{grid-template-columns:1fr}.export-actions{width:100%}.export-actions button{flex:1}.auth-bar>div:last-child{flex-wrap:wrap;justify-content:flex-end}}
 .sync-status{font-size:.8rem;color:var(--muted);display:inline-flex;align-items:center;gap:7px}
 .sync-status:before{content:"";width:7px;height:7px;border-radius:50%;background:#2eaa70;display:inline-block}
 .balance{
@@ -221,8 +226,10 @@ ul.txn li:last-child{border-bottom:0;padding-bottom:2px}
       <img id="userAvatar" src="" alt="">
       <span id="userName"></span>
     </div>
-    <div style="display:flex;align-items:center;gap:10px;">
+    <div class="export-actions">
       <span class="sync-status" id="syncStatus">Synced</span>
+      <button type="button" class="small" onclick="exportBackupJSON()" title="Download a complete JSON backup">Backup JSON</button>
+      <button type="button" class="small" onclick="exportTransactionsCSV()" title="Download transactions as a CSV spreadsheet">Export CSV</button>
       <button type="button" class="small danger" onclick="signOutUser()">Sign Out</button>
     </div>
   </div>
@@ -464,6 +471,36 @@ function signOutUser(){
   auth.signOut();
 }
 
+function setUserAvatar(user){
+  const avatar = document.getElementById('userAvatar');
+  const holder = avatar.parentElement;
+  const oldFallback = holder.querySelector('.avatar-fallback');
+  if (oldFallback) oldFallback.remove();
+
+  const label = String(user.displayName || user.email || 'User').trim();
+  const initials = label.split(/[\s@._-]+/).filter(Boolean).slice(0, 2).map(part => part[0]).join('').toUpperCase() || 'U';
+  const showFallback = () => {
+    avatar.style.display = 'none';
+    if (!holder.querySelector('.avatar-fallback')) {
+      const fallback = document.createElement('span');
+      fallback.className = 'avatar-fallback';
+      fallback.setAttribute('aria-label', 'User profile image unavailable');
+      fallback.textContent = initials;
+      holder.insertBefore(fallback, document.getElementById('userName'));
+    }
+  };
+
+  avatar.onerror = showFallback;
+  avatar.onload = () => { avatar.style.display = 'block'; };
+  avatar.style.display = 'none';
+  if (user.photoURL) {
+    avatar.src = user.photoURL;
+  } else {
+    avatar.removeAttribute('src');
+    showFallback();
+  }
+}
+
 auth.onAuthStateChanged(user => {
   currentUser = user;
   if (unsubCats) { unsubCats(); unsubCats = null; }
@@ -473,7 +510,7 @@ auth.onAuthStateChanged(user => {
     document.getElementById('signinScreen').style.display = 'none';
     document.getElementById('appScreen').style.display = 'block';
     document.getElementById('userName').textContent = user.displayName || user.email || 'Signed in';
-    document.getElementById('userAvatar').src = user.photoURL || '';
+    setUserAvatar(user);
     attachListeners(user.uid);
   } else {
     document.getElementById('appScreen').style.display = 'none';
@@ -890,34 +927,121 @@ function closeConfirmModal(){
   document.getElementById('confirmModal').classList.remove('open');
 }
 
+function ensureFilterControls(type){
+  const detailsEl = document.getElementById(type === 'expense' ? 'expDetails' : 'incDetails');
+  if (!detailsEl) return;
+  const searchId = type + 'SearchInput';
+  const monthId = type + 'MonthFilter';
+  if (!document.getElementById(searchId)) {
+    const wrap = document.createElement('div');
+    wrap.className = 'filter-tools';
+
+    const search = document.createElement('input');
+    search.type = 'search';
+    search.id = searchId;
+    search.placeholder = 'Search note or category...';
+    search.setAttribute('aria-label', 'Search ' + type + ' transactions by note or category');
+    search.addEventListener('input', renderAll);
+
+    const month = document.createElement('input');
+    month.type = 'month';
+    month.id = monthId;
+    month.setAttribute('aria-label', 'Filter ' + type + ' transactions by month');
+    month.addEventListener('change', renderAll);
+
+    wrap.append(search, month);
+    detailsEl.appendChild(wrap);
+  }
+}
+
+function escapeHTML(value){
+  return String(value == null ? '' : value).replace(/[&<>"']/g, char => ({
+    '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
+  })[char]);
+}
+
 function renderSectionList(type){
+  ensureFilterControls(type);
+  const searchVal = (document.getElementById(type + 'SearchInput')?.value || '').trim().toLowerCase();
+  const monthVal = document.getElementById(type + 'MonthFilter')?.value || '';
   const listEl = document.getElementById(type === 'expense' ? 'expTxnList' : 'incTxnList');
   const totalEl = document.getElementById(type === 'expense' ? 'expFilteredTotal' : 'incFilteredTotal');
   const filterCat = activeFilter[type];
+
   let items = state.txns.filter(t => t.type === type && !isExcludedFromLedger(getCategoryById(t.categoryId)));
   if (filterCat !== 'ALL') items = items.filter(t => t.categoryId === filterCat);
-  const sectionSum = items.reduce((sum, t) => sum + t.amount, 0);
+  if (monthVal) items = items.filter(t => String(t.createdAt || '').startsWith(monthVal));
+  if (searchVal) {
+    items = items.filter(t => {
+      const cat = getCategoryById(t.categoryId);
+      const catName = String(cat ? cat.name : (t.categoryId || '')).toLowerCase();
+      const noteText = String(t.note || '').toLowerCase();
+      return catName.includes(searchVal) || noteText.includes(searchVal);
+    });
+  }
+
+  const sectionSum = items.reduce((sum, t) => sum + Number(t.amount || 0), 0);
   totalEl.textContent = fmt(sectionSum);
   if (items.length === 0) {
     listEl.innerHTML = `<div class="empty">No ${type} entries found for this filter.</div>`;
     return;
   }
+
   listEl.innerHTML = items.map(t => {
     const cat = getCategoryById(t.categoryId);
-    const catLabel = cat ? cat.name : t.categoryId;
+    const catLabel = escapeHTML(cat ? cat.name : t.categoryId);
+    const note = t.note ? ' — ' + escapeHTML(t.note) : '';
+    const safeId = escapeHTML(t.id);
     return `
       <li>
         <div>
-          <div>${catLabel}${t.note ? ' — ' + t.note : ''}</div>
-          <div class="meta">${t.createdAt}</div>
+          <div>${catLabel}${note}</div>
+          <div class="meta">${escapeHTML(t.createdAt || '')}</div>
         </div>
         <div style="display:flex;align-items:center;gap:2px;">
           <span class="amt ${t.type === 'income' ? 'inc' : 'exp'}">${t.type === 'income' ? '+' : '−'}${fmt(t.amount)}</span>
-          <button type="button" class="icon-btn" title="Edit" onclick="openEditModal('${t.id}')">✏️</button>
-          <button type="button" class="icon-btn" title="Delete" onclick="deleteTxn('${t.id}')">🗑</button>
+          <button type="button" class="icon-btn" title="Edit" aria-label="Edit transaction" onclick="openEditModal('${safeId}')">✏️</button>
+          <button type="button" class="icon-btn" title="Delete" aria-label="Delete transaction" onclick="deleteTxn('${safeId}')">🗑</button>
         </div>
       </li>`;
   }).join('');
+}
+
+function downloadTextFile(filename, content, mimeType){
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function exportBackupJSON(){
+  const payload = {
+    app: 'Hisaab Kitab',
+    exportedAt: new Date().toISOString(),
+    categories: state.categories,
+    transactions: state.txns
+  };
+  downloadTextFile(`hisaab-kitab-backup-${todayLocalStr()}.json`, JSON.stringify(payload, null, 2), 'application/json;charset=utf-8');
+}
+
+function exportTransactionsCSV(){
+  const rows = [['Date', 'Type', 'Category', 'Amount', 'Note']];
+  state.txns.forEach(t => {
+    const cat = getCategoryById(t.categoryId);
+    const catName = cat ? cat.name : (t.categoryId || '');
+    rows.push([t.createdAt || '', t.type || '', catName, Number(t.amount || 0), t.note || '']);
+  });
+  const csv = '\uFEFF' + rows.map(row => row.map(value => {
+    let cell = String(value == null ? '' : value);
+    if (/^[=+@\-\t\r]/.test(cell)) cell = "'" + cell;
+    return '"' + cell.replace(/"/g, '""') + '"';
+  }).join(',')).join('\r\n');
+  downloadTextFile(`hisaab-kitab-ledger-${todayLocalStr()}.csv`, csv, 'text/csv;charset=utf-8;');
 }
 
 function renderAll(){
