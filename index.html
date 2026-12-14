@@ -125,6 +125,8 @@ details.filter-menu{background:var(--surface-2);border:1px solid var(--border);b
 details.filter-menu summary{cursor:pointer;font-size:.84rem;font-weight:700;color:var(--text);list-style:none;display:flex;justify-content:space-between;align-items:center}
 details.filter-menu summary::-webkit-details-marker{display:none}
 .filter-chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px;padding-top:11px;border-top:1px solid var(--border)}
+
+.cat-select-filter{width:100%;min-height:40px;padding:8px 11px;border-radius:11px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:inherit;font-size:.84rem;font-weight:650}
 .chip{all:unset;cursor:pointer;padding:7px 12px;border-radius:999px;font-size:.78rem;font-weight:650;background:var(--surface);border:1px solid var(--border);color:var(--muted)}
 .chip.active-inc{background:var(--accent);color:#fff;border-color:var(--accent)}
 .chip.active-exp{background:var(--accent2);color:#fff;border-color:var(--accent2)}
@@ -276,7 +278,7 @@ ul.txn li:last-child{border-bottom:0;padding-bottom:2px}
       <span class="sec-total" id="expFilteredTotal" style="color:var(--accent2);">Rs. 0</span>
     </div>
     <details class="filter-menu" id="expDetails">
-      <summary><span>Filter Category: <strong id="expFilterLabel">All</strong></span><span>▾</span></summary>
+      <summary aria-label="Toggle expense category and search filter menu"><span>Filter &amp; Search: <strong id="expFilterLabel">All</strong></span><span aria-hidden="true">▾</span></summary>
       <div class="filter-chips" id="expFilterChips"></div>
     </details>
     <ul class="txn" id="expTxnList"></ul>
@@ -288,7 +290,7 @@ ul.txn li:last-child{border-bottom:0;padding-bottom:2px}
       <span class="sec-total" id="incFilteredTotal" style="color:var(--accent);">Rs. 0</span>
     </div>
     <details class="filter-menu" id="incDetails">
-      <summary><span>Filter Category: <strong id="incFilterLabel">All</strong></span><span>▾</span></summary>
+      <summary aria-label="Toggle income category and search filter menu"><span>Filter &amp; Search: <strong id="incFilterLabel">All</strong></span><span aria-hidden="true">▾</span></summary>
       <div class="filter-chips" id="incFilterChips"></div>
     </details>
     <ul class="txn" id="incTxnList"></ul>
@@ -795,17 +797,30 @@ function setFilter(type, catId){
 
 function renderFilterMenu(type){
   const cats = state.categories.filter(c => c.type === type && !isExcludedFromLedger(c));
+  if (activeFilter[type] !== 'ALL' && !cats.some(c => c.id === activeFilter[type])) {
+    activeFilter[type] = 'ALL';
+  }
   const current = activeFilter[type];
   const labelEl = document.getElementById(type === 'expense' ? 'expFilterLabel' : 'incFilterLabel');
   const chipsEl = document.getElementById(type === 'expense' ? 'expFilterChips' : 'incFilterChips');
-  const activeClass = type === 'expense' ? 'active-exp' : 'active-inc';
   const currentCat = getCategoryById(current);
   labelEl.textContent = current === 'ALL' ? 'All' : (currentCat ? currentCat.name : 'All');
-  let html = `<button type="button" class="chip ${current === 'ALL' ? activeClass : ''}" aria-label="Show all ${type} transactions" aria-pressed="${current === 'ALL'}" onclick="setFilter('${type}','ALL')">All</button>`;
-  html += cats.map(c =>
-    `<button type="button" class="chip ${current === c.id ? activeClass : ''}" aria-label="Filter ${type} transactions by ${escapeHTML(c.name)}" aria-pressed="${current === c.id}" onclick="setFilter('${type}','${escapeHTML(c.id)}')">${escapeHTML(c.name)}</button>`
+
+  const selectId = type + 'CategorySelect';
+  const isExp = type === 'expense';
+  const typeWord = isExp ? 'expense' : 'income';
+
+  let optionsHtml = `<option value="ALL">All ${typeWord} categories</option>`;
+  optionsHtml += cats.map(c =>
+    `<option value="${escapeHTML(c.id)}" ${current === c.id ? 'selected' : ''}>${escapeHTML(c.name)}</option>`
   ).join('');
-  chipsEl.innerHTML = html;
+
+  chipsEl.innerHTML = `
+    <label for="${selectId}" style="margin:0 0 4px;font-size:.76rem;">Select Category</label>
+    <select id="${selectId}" class="cat-select-filter" aria-label="Select ${typeWord} category to view transactions" onchange="setFilter('${type}', this.value)">
+      ${optionsHtml}
+    </select>
+  `;
 }
 
 function renderCategories(){
