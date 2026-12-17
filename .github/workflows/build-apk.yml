@@ -1,4 +1,4 @@
-Name: Build Android APK
+name: Build Android APK
 
 on:
   workflow_dispatch:
@@ -88,10 +88,16 @@ jobs:
 
           cat << 'EOF' > app/src/main/res/layout/activity_main.xml
           <?xml version="1.0" encoding="utf-8"?>
-          <WebView xmlns:android="http://schemas.android.com/apk/res/android"
-              android:id="@+id/webview"
+          <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              android:id="@+id/root_container"
               android:layout_width="match_parent"
-              android:layout_height="match_parent" />
+              android:layout_height="match_parent">
+
+            <WebView
+                android:id="@+id/webview"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
+          </FrameLayout>
           EOF
 
           cat << 'EOF' > app/src/main/AndroidManifest.xml
@@ -121,6 +127,7 @@ jobs:
           import android.os.Bundle;
           import android.os.Message;
           import android.view.ViewGroup;
+          import android.webkit.CookieManager;
           import android.webkit.WebChromeClient;
           import android.webkit.WebSettings;
           import android.webkit.WebView;
@@ -128,6 +135,7 @@ jobs:
           import android.widget.FrameLayout;
 
           public class MainActivity extends Activity {
+            private FrameLayout rootContainer;
             private WebView mainWebView;
             private WebView popupWebView;
 
@@ -135,19 +143,20 @@ jobs:
             protected void onCreate(Bundle savedInstanceState) {
               super.onCreate(savedInstanceState);
               setContentView(R.layout.activity_main);
+              rootContainer = findViewById(R.id.root_container);
               mainWebView = findViewById(R.id.webview);
               configureWebView(mainWebView);
 
               mainWebView.setWebChromeClient(new WebChromeClient() {
                 @Override
                 public boolean onCreateWindow(WebView view, boolean isDialog, boolean isUserGesture, Message resultMsg) {
+                  removePopupWebView();
                   popupWebView = new WebView(MainActivity.this);
                   configureWebView(popupWebView);
                   popupWebView.setLayoutParams(new FrameLayout.LayoutParams(
                       ViewGroup.LayoutParams.MATCH_PARENT,
                       ViewGroup.LayoutParams.MATCH_PARENT
                   ));
-                  popupWebView.setWebViewClient(new WebViewClient());
                   popupWebView.setWebChromeClient(new WebChromeClient() {
                     @Override
                     public void onCloseWindow(WebView window) {
@@ -155,8 +164,7 @@ jobs:
                     }
                   });
 
-                  FrameLayout root = (FrameLayout) mainWebView.getParent();
-                  root.addView(popupWebView);
+                  rootContainer.addView(popupWebView);
 
                   WebView.WebViewTransport transport = (WebView.WebViewTransport) resultMsg.obj;
                   transport.setWebView(popupWebView);
@@ -179,6 +187,12 @@ jobs:
               settings.setDomStorageEnabled(true);
               settings.setJavaScriptCanOpenWindowsAutomatically(true);
               settings.setSupportMultipleWindows(true);
+              settings.setDatabaseEnabled(true);
+
+              CookieManager cookieManager = CookieManager.getInstance();
+              cookieManager.setAcceptCookie(true);
+              cookieManager.setAcceptThirdPartyCookies(webView, true);
+
               webView.setWebViewClient(new WebViewClient());
             }
 
@@ -188,6 +202,7 @@ jobs:
                 if (parent != null) {
                   parent.removeView(popupWebView);
                 }
+                popupWebView.stopLoading();
                 popupWebView.destroy();
                 popupWebView = null;
               }
@@ -196,12 +211,27 @@ jobs:
             @Override
             public void onBackPressed() {
               if (popupWebView != null) {
-                removePopupWebView();
+                if (popupWebView.canGoBack()) {
+                  popupWebView.goBack();
+                } else {
+                  removePopupWebView();
+                }
               } else if (mainWebView != null && mainWebView.canGoBack()) {
                 mainWebView.goBack();
               } else {
                 super.onBackPressed();
               }
+            }
+
+            @Override
+            protected void onDestroy() {
+              removePopupWebView();
+              if (mainWebView != null) {
+                mainWebView.stopLoading();
+                mainWebView.destroy();
+                mainWebView = null;
+              }
+              super.onDestroy();
             }
           }
           EOF
